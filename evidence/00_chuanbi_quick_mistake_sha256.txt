@@ -1,0 +1,2 @@
+# Lệnh: shasum -a 256 anchor/03_quick_mistake/Chal.pcap (2026-12-06, AI agent chạy)
+0d845aa360ff33114860012cfe829fd68e454d885f23611201588b93a4c5b38c  anchor/03_quick_mistake/Chal.pcap

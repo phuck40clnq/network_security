@@ -1,0 +1,5 @@
+# Lệnh: shasum -a 256 (chạy 2026-12-06 13:50, do AI agent chạy)
+# Mục đích: chứng minh file pcap là bản gốc của đề.
+# TJCTF đặt tên file theo SHA-256 nội dung: tên gốc = 99870da8...e7_ssleepy.pcapng
+99870da89e552d13905dbff3fe0543ca336c4c425cb723e3f4b6c0e91a6e23e7  anchor/02_ssleepy/ssleepy.pcapng
+82f1602348019f94d22c61295527dbfa012ae842932bd5b06a5fa3aca87d1810  anchor/01_metactf_ftp/ftp_challenge.pcapng

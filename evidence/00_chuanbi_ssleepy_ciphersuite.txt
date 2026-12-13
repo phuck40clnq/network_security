@@ -1,0 +1,6 @@
+# Lệnh: tshark -r anchor/02_ssleepy/ssleepy.pcapng -Y 'tls.handshake.type == 2' -T fields -e frame.number -e tcp.stream -e tls.handshake.version -e tls.handshake.ciphersuite
+# Mục đích: xem ServerHello chọn cipher suite nào (RSA key exchange hay ECDHE)
+# (chạy 2026-12-06 13:52, do AI agent chạy; người dùng cần tự chạy lại + chụp màn hình Wireshark)
+73	4	0x0303	0x0035
+87	5	0x0303	0x0035
+# 0x0035 = TLS_RSA_WITH_AES_256_CBC_SHA, 0x0303 = TLS 1.2

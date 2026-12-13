@@ -1,0 +1,7 @@
+nite{192.0.2.66_2457ce19cb87e0eb_qu1c_d4t4gr4m_pwn3d}
+
+Ghép từ:
+- 192.0.2.66        : IP attacker (tshark -Y 'quic.long.packet_type == 0' -T fields -e frame.number -e ip.src -e quic.scid -e quic.dcid)
+- 2457ce19cb87e0eb  : connection ID (SCID) của .10, bị attacker dùng lại ở gói 133 và 370-407
+- qu1c_d4t4gr4m_pwn3d} : bản rõ token Fernet của /flag (gói 376), khóa AES_FLAG_KEY trong .env của /source
+Cách ghép (nite{IP_CID_token}) lấy từ writeup chính thức, đọc 10/12/2026 (logbook Phiên 5, 11:01).
