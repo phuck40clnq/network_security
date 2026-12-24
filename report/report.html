@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>When Encryption Is Not Enough - UET.CN3124 CTF Project (interim draft v1)</title>
+<title>When Encryption Is Not Enough - UET.CN3124 CTF Project (draft v2)</title>
 <!-- Source of the PDF report. Build:  python3 -I report/build_report.py  -->
 <style>
 @page { size: A4; margin: 24mm 24mm 22mm 24mm;
@@ -117,13 +117,13 @@ svg .b { font-weight: bold; }
   <div class="course">NETWORK SECURITY (UET.CN3124)<br>CTF JEOPARDY PRACTICAL PROJECT</div>
   <div class="title">When Encryption Is Not Enough</div>
   <div class="subtitle">A leaked TLS key log and a hijacked QUIC connection<br>in niteCTF 2025 &ldquo;Quick Mistake&rdquo;</div>
-  <div class="draft">Interim report &middot; draft v1 &middot; work in progress</div>
+  <div class="draft">Interim report &middot; draft v2 &middot; work in progress</div>
   <table class="meta">
     <tr><td>Student</td><td>Nguyen Cong Phuc &mdash; 24021598</td></tr>
     <tr><td>Topic</td><td>Network &amp; Protocol Analysis</td></tr>
     <tr><td>Challenge</td><td>niteCTF 2025 &ldquo;Quick Mistake&rdquo; (forensics), CTFtime event #2851</td></tr>
-    <tr><td>Submitted</td><td>13 December 2026 (interim draft)</td></tr>
-    <tr><td>Final deadline</td><td>23 December 2026</td></tr>
+    <tr><td>This version</td><td>24 December 2026 (draft v2; v1 submitted 13 December 2026)</td></tr>
+    <tr><td>Final deadline</td><td>2 January 2027</td></tr>
   </table>
   <div class="grow"></div>
   <div class="city">HANOI &ndash; 2026</div>
@@ -155,10 +155,10 @@ svg .b { font-weight: bold; }
   <rect x="526" y="10" width="226" height="112" rx="8" fill="#ffffff" stroke="#222" stroke-width="1.1"/>
   <circle cx="546" cy="32" r="11" fill="#222"/><text x="546" y="36.5" class="n">3</text>
   <text x="564" y="37" class="bt">Recover the keys</text>
-  <text x="538" y="60" class="bx">Sniffed seed &#8594; HKDF-SHA256</text>
+  <text x="538" y="60" class="bx">Leaked seed &#8594; HKDF-SHA256</text>
   <text x="538" y="77" class="bx">&#8594; AES-256-GCM &#8594; key log</text>
   <text x="538" y="94" class="bx">for two TLS 1.3 sessions</text>
-  <text x="538" y="113" class="tag">offline</text>
+  <text x="538" y="113" class="tag">offline: inferred, not in capture</text>
 
   <!-- row 2 (right to left) -->
   <rect x="526" y="172" width="226" height="112" rx="8" fill="#ffffff" stroke="#222" stroke-width="1.1"/>
@@ -190,7 +190,7 @@ svg .b { font-weight: bold; }
   <line x1="524" y1="228" x2="496" y2="228" stroke="#666" stroke-width="2" marker-end="url(#ah-gray)"/>
   <line x1="265" y1="228" x2="237" y2="228" stroke="#666" stroke-width="2" marker-end="url(#ah-gray)"/>
 </svg>
-<figcaption>The attack chain. The grey box is the server&rsquo;s mistake that makes the rest possible.</figcaption>
+<figcaption>The attack chain. The grey box is the server&rsquo;s mistake that makes the rest possible. Step 3 is my reconstruction: the capture shows the leak and the later use of the keys, not how the attacker obtained them.</figcaption>
 </figure>
 
 
@@ -200,7 +200,7 @@ svg .b { font-weight: bold; }
   <div class="q">What did the attacker get?</div>
   <div>The internal app&rsquo;s source archive with its <code>.env</code> secrets &mdash; and the flag, which those secrets decrypt.</div>
   <div class="q">Status of this draft</div>
-  <div>Solution, analysis and evaluation are done; the customization (Section 6) is in progress.</div>
+  <div>Solution, analysis and the one-command solver are done; the detection script (Section 6) is in progress and has no results yet.</div>
 </div>
 
 <!-- =================================================================== 1 INTRODUCTION -->
@@ -217,12 +217,12 @@ svg .b { font-weight: bold; }
 <tr><td>CSR 2023 &ldquo;Backup&rdquo;, X-MAS 2020 &ldquo;The Cat&rdquo;</td><td><span class="chip c-red">rejected</span></td><td>Capture files no longer available</td></tr>
 <tr><td>Square CTF 2022 &ldquo;Hard Copy&rdquo;</td><td><span class="chip c-red">rejected</span></td><td>Mostly cryptography and code review</td></tr>
 <tr><td><b>niteCTF 2025 &ldquo;Quick Mistake&rdquo;</b></td><td><span class="chip c-green">chosen</span></td><td>QUIC + TLS 1.3, several stages, root cause is secret management; CTFtime weight 39.87 [2]</td></tr>
-<tr><td>SwampCTF 2019 &ldquo;Brainwallet&rdquo;</td><td><span class="chip c-orange">reserve</span></td><td>Weak Diffie&ndash;Hellman parameters (495 pts); optional extension</td></tr>
+<tr><td>SwampCTF 2019 &ldquo;Brainwallet&rdquo;</td><td><span class="chip c-orange">reserve</span></td><td>Weak Diffie&ndash;Hellman parameters (495 pts); not used, possible future work</td></tr>
 </tbody>
 </table>
 </figure>
 
-<p><b>Objectives.</b> (1) Solve the challenge from the capture alone and explain every step; (2) explain why TLS&nbsp;1.3 did not protect the traffic; (3) derive detection signs and fixes for each stage; (4) make it reproducible with scripts, a lab and a logbook that records every hint and every AI interaction. The project follows scale option (ii) of the description: one solid challenge plus substantial customization [11].</p>
+<p><b>Objectives.</b> (1) Solve the challenge from the capture alone and explain every step; (2) explain why TLS&nbsp;1.3 did not protect the traffic; (3) derive detection signs and fixes for each stage; (4) make it reproducible with scripts and a logbook that records every hint and every AI interaction. The project follows scale option (ii) of the description: one solid challenge plus substantial customization [11].</p>
 <p class="small"><b>Environment.</b> MacBook Pro 2017, macOS 13.7.8 &middot; Wireshark/tshark 4.6.4 (command line, so every step can be re-run) &middot; Python 3 with <code>cryptography</code> &middot; fully offline; extracted files are listed before unpacking and never executed.</p>
 
 <!-- =================================================================== 2 BACKGROUND -->
@@ -330,7 +330,11 @@ Host A          &lt;-&gt; Host B            Frames  Start (s)
 <figcaption>Why a JSON message looks like QUIC: the first character <code>{</code> happens to have the bit pattern of a QUIC short header.</figcaption>
 </figure>
 
-<div class="find"><b>Finding.</b> Anyone can trigger the telemetry: the request has no credentials. Eleven milliseconds later the admin host <code>.5</code> opens a QUIC session, and the server sends it plain JSON on the QUIC port: a 32-byte <b>seed</b> with <code>salt</code>/<code>info</code> (frame 179), then the <b>key log, encrypted, in two chunks</b> (182, 184). The attacker sends nothing in this window, so it must have <b>sniffed</b> traffic addressed to <code>.5</code>.</div>
+<div class="find"><b>Finding.</b> Anyone can trigger the telemetry: the request has no credentials. What follows has to be split into what the capture records and what I conclude from it.
+<ul>
+<li><b>Recorded.</b> Eleven milliseconds after the reply, the admin host <code>.5</code> opens a QUIC session. The server then sends it plain JSON on the QUIC port: a 32-byte <b>seed</b> with <code>salt</code>/<code>info</code> (frame 179), then the <b>key log, encrypted, in two chunks</b> (182, 184). All of these packets are addressed to <code>.5</code>. The attacker sends nothing between frames 166 and 370, and no packet carries the key log to <code>192.0.2.66</code>. From frame 370 on, the attacker&rsquo;s packets decrypt with the session keys of client <code>.10</code> (&sect;3.5), so by then it held those keys.</li>
+<li><b>Inferred.</b> The attacker most likely <b>sniffed</b> the telemetry on its way to <code>.5</code>. This explains the trigger, the leak and the later use of the keys, but the capture holds no trace of the sniffing itself. Other routes, such as access to the admin host, cannot be excluded from this file alone.</li>
+</ul></div>
 
 <h2 class="num">Recovering the key log</h2>
 <p class="hyp"><b>Hypothesis.</b> <code>seed</code>, <code>salt</code>, <code>info</code> are the inputs of HKDF [7]; a 12-byte nonce plus a 16-byte tag means AES-GCM. Both appear in the TLS 1.3 key schedule (RFC 8446 &sect;7.1, &sect;9.1) [6].</p>
@@ -358,7 +362,7 @@ Host A          &lt;-&gt; Host B            Frames  Start (s)
   <rect x="612" y="42" width="144" height="100" rx="7" fill="#ffffff" stroke="#222" stroke-width="1.1"/>
   <text x="684" y="68" class="bt mid">tshark</text><text x="684" y="90" class="sm mono mid">-o tls.keylog_file</text><text x="684" y="108" class="bx mid">&#8594; HTTP/3 in clear</text><text x="684" y="130" class="tag mid">sessions of .10 and .5</text>
 </svg>
-<figcaption>From the sniffed telemetry to readable traffic. Every input of the key derivation travels in the same flow as the ciphertext.</figcaption>
+<figcaption>From the captured telemetry to readable traffic. Every input of the key derivation travels in the same flow as the ciphertext.</figcaption>
 </figure>
 
 <figure class="t">
@@ -501,7 +505,7 @@ SECRET_KEY=dev_secret_123</div>
   <text x="245" y="103" class="sm mid" fill="#555">CIDs 2457&#8230; / d9cb&#8230;</text>
   <text x="158" y="160" class="tag">silent after 2.055 s</text>
   <!-- 2 probes -->
-  <line x1="528" y1="135" x2="342" y2="135" stroke="#222" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ah-red)"/>
+  <line x1="528" y1="135" x2="342" y2="135" stroke="#222" stroke-width="1.6" marker-end="url(#ah-red)"/>
   <text x="435" y="128" class="bx mid">probes 133, 135, 136</text>
   <text x="435" y="151" class="sm mid" fill="#222">&#10007; no reply</text>
   <!-- 3 trigger -->
@@ -516,12 +520,12 @@ SECRET_KEY=dev_secret_123</div>
   <line x1="342" y1="314" x2="686" y2="314" stroke="#222" stroke-width="3" marker-end="url(#ah-orange)"/>
   <text x="435" y="306" class="bx b mid" fill="#222">seed + encrypted key log</text>
   <text x="612" y="306" class="sm mid" fill="#222">frames 179&#8211;185</text>
-  <circle cx="530" cy="314" r="8" fill="#fff" stroke="#222" stroke-width="2.2"/>
-  <text x="530" y="336" class="sm b mid" fill="#222">sniffed</text>
+  <circle cx="530" cy="314" r="8" fill="#fff" stroke="#222" stroke-width="1.8" stroke-dasharray="3 2.4"/>
+  <text x="530" y="336" class="sm b mid" fill="#222">sniffed (inferred)</text>
   <!-- offline -->
-  <rect x="455" y="350" width="150" height="44" rx="6" fill="#ffffff" stroke="#222"/>
-  <text x="530" y="368" class="bx mid">offline: decrypt key log</text>
-  <text x="530" y="385" class="sm mid">HKDF &#8594; AES-256-GCM</text>
+  <rect x="445" y="350" width="170" height="44" rx="6" fill="#ffffff" stroke="#222" stroke-dasharray="5 3"/>
+  <text x="530" y="368" class="bx mid">decrypt key log (inferred)</text>
+  <text x="530" y="385" class="sm mid">offline: HKDF &#8594; AES-256-GCM</text>
   <!-- 6 exfiltration -->
   <line x1="528" y1="430" x2="342" y2="430" stroke="#222" stroke-width="1.8" marker-end="url(#ah-red)"/>
   <text x="435" y="423" class="bx mid">GET /source</text>
@@ -538,7 +542,7 @@ SECRET_KEY=dev_secret_123</div>
   <text x="564" y="502" class="sm" fill="#222">hijacked connection</text>
   <text x="564" y="518" class="sm" fill="#222">(DCID d9cb&#8230;)</text>
 </svg>
-<figcaption>The incident as a sequence diagram. The key log on its way to the admin host passes the attacker, who copies it.</figcaption>
+<figcaption>The incident as a sequence diagram. Every arrow is recorded in the capture. The dashed circle and the dashed box are inferred: the server sent the key log to <code>.5</code>, and the capture does not show how the attacker obtained it.</figcaption>
 </figure>
 
 <figure class="t">
@@ -558,21 +562,22 @@ SECRET_KEY=dev_secret_123</div>
 
 <!-- =================================================================== 5 ANALYSIS -->
 <h1 class="num">Technical and defensive analysis</h1>
-<p>The attack is a chain. Every link below had to fail; fixing any one of them stops the attack.</p>
+<p>The reconstructed attack passes through six links. The fixes below follow from the analysis and the specifications. I have not tested them against this attack, so I do not claim that any single one would have stopped it.</p>
 <figure class="t">
-<figcaption>Six broken links: what went wrong, how to fix it, and how to see it on the wire without any key.</figcaption>
+<figcaption>Six weak links: what went wrong, a proposed fix (not tested), and how to see it on the wire without any key.</figcaption>
 <table>
 <thead><tr><th style="width:16%">Link</th><th style="width:29%">What went wrong</th><th style="width:29%">Fix</th><th>Visible without keys</th></tr></thead>
 <tbody>
 <tr><td><span class="chip c-red">1 trigger</span></td><td>Unauthenticated <code>/telemetry</code>; <code>Host: localhost</code> trusted</td><td>Authenticate; bind debug endpoints to an internal interface</td><td>External request to <code>/telemetry</code> with <code>Host: localhost</code></td></tr>
 <tr><td><span class="chip c-orange">2 export</span></td><td>Live TLS key log exported</td><td>Never enable key logging in production</td><td>&mdash;</td></tr>
 <tr><td><span class="chip c-orange">3 &ldquo;encryption&rdquo;</span></td><td>AES key derived from a seed sent next to the ciphertext</td><td>Encrypt to the collector&rsquo;s <i>public</i> key</td><td>UDP payload containing <code>seed</code>, <code>sslkeylog</code></td></tr>
-<tr><td><span class="chip c-orange">4 channel</span></td><td>Plain UDP to the monitoring host, on a sniffable segment</td><td>Authenticated, encrypted channel; isolate the segment</td><td>Non-QUIC JSON on the QUIC port</td></tr>
-<tr><td><span class="chip c-blue">5 migration</span></td><td>Packets with valid keys from a new IP are accepted</td><td>Send <code>disable_active_migration</code> if migration is not needed [4]</td><td>Same CID from two source IPs</td></tr>
+<tr><td><span class="chip c-orange">4 channel</span></td><td>Plain UDP to the monitoring host; anyone on the path can read it</td><td>Authenticated, encrypted channel; isolate the segment</td><td>Non-QUIC JSON on the QUIC port</td></tr>
+<tr><td><span class="chip c-blue">5 migration</span></td><td>Packets with valid keys from a new IP are accepted</td><td>If migration is not needed, configure the server to <i>drop</i> packets from a new address; <code>disable_active_migration</code> alone is not enough (see below)</td><td>Same CID from two source IPs</td></tr>
 <tr><td><span class="chip c-purple">6 secrets</span></td><td><code>.env</code> shipped with the source; <code>DEBUG=True</code>; weak <code>SECRET_KEY</code></td><td>Keep secrets out of artifacts; separate key store</td><td>&mdash;</td></tr>
 </tbody>
 </table>
 </figure>
+<p><b>Why <code>disable_active_migration</code> is not enough.</b> This transport parameter only asks the <i>peer</i> not to migrate, and an attacker can ignore it. RFC 9000 &sect;9 then leaves the server two choices: drop the packets that arrive from the new address, or validate the new path and allow the migration [4]. A server that takes the second choice still accepts the attacker, who holds the session keys and can answer the path validation. Dropping has a cost too: it also cuts off honest clients whose address changes behind a NAT.</p>
 
 <figure class="t">
 <figcaption>Forward secrecy protects against a stolen <i>long-term</i> key, not against leaked <i>session</i> secrets.</figcaption>
@@ -603,39 +608,37 @@ SECRET_KEY=dev_secret_123</div>
 
 <!-- =================================================================== 6 CUSTOMIZATION -->
 <h1 class="num">Customization and extension</h1>
-<p>The solve shows <i>one</i> leak. The customization turns the question of the report into experiments: the same traffic under different leaked secrets and protocol settings, plus tools that a defender could actually run.</p>
+<p>The customization stays with this challenge and adds two tools: a solver that anyone can re-run, and a detector that a defender could run without any key.</p>
 <figure class="t">
-<figcaption>Planned customizations.</figcaption>
+<figcaption>Customizations and their status on 24 December 2026.</figcaption>
 <table>
-<thead><tr><th style="width:6%">ID</th><th style="width:40%">Customization</th><th style="width:22%">Shows</th><th>Status</th></tr></thead>
+<thead><tr><th style="width:36%">Customization</th><th style="width:18%">Shows</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td>E</td><td>One-command solver: <code>Chal.pcap</code> &#8594; key log &#8594; HTTP/3 &#8594; flag</td><td>reproducibility</td><td>in progress: two working parts exist</td></tr>
-<tr><td>D</td><td>Detection script for the &ldquo;visible without keys&rdquo; column of Table 7, tested on 3 captures</td><td>defence</td><td><span class="chip c-blue">planned</span></td></tr>
-<tr><td>A/B</td><td>Local lab: TLS 1.2 RSA key exchange + leaked key vs TLS 1.3</td><td>forward secrecy</td><td>feasible: OpenSSL 3.6.2 still negotiates <code>AES256-SHA</code></td></tr>
-<tr><td>C</td><td>Same TLS 1.3 session with an exported key log</td><td>key management beats FS</td><td><span class="chip c-blue">planned</span></td></tr>
-<tr><td>F</td><td>SwampCTF 2019 &ldquo;Brainwallet&rdquo; (weak Diffie&ndash;Hellman)</td><td>a third kind of leak</td><td><span class="chip c-gray">optional</span></td></tr>
+<tr><td>One-command solver <code>scripts/03_solve.py</code>: <code>Chal.pcap</code> &#8594; key log &#8594; HTTP/3 &#8594; flag</td><td>reproducibility</td><td>done: reads the seed, keys, token and connection ID from the capture; its output matches the stored flag</td></tr>
+<tr><td>Detection script <code>detection/detect.py</code>: three rules from the &ldquo;visible without keys&rdquo; column of Table 7</td><td>defence</td><td>in progress: test captures and program frame are ready, the rules are not written, no results yet</td></tr>
 </tbody>
 </table>
 </figure>
+<p><b>Detection rules.</b> (1) Readable JSON on the QUIC port; (2) one connection ID used from two IP addresses; (3) <code>/telemetry</code> requested from outside the internal network.</p>
+<p><b>Blind test.</b> Six simulated captures contain clean traffic, the attack, variants of the attack and a legitimate network change. An AI assistant generated them, together with the answer key and the program frame. I write the three rules myself, without seeing the key. The SHA-256 of the key was published in <code>detection/README.md</code> before any rule was written, and I will record my predictions there before the first run. The final report will show, for each rule, what it caught, what it missed, what it flagged wrongly, and why. The captures are simulated and few, so they can show <i>where</i> a rule fails, not how often it would fail on a real network.</p>
 <figure class="f">
-<svg viewBox="0 0 760 192" role="img" aria-label="Schedule until the final deadline">
-  <g stroke="#e3e3e3"><line x1="250" y1="24" x2="250" y2="178"/><line x1="300" y1="24" x2="300" y2="178"/><line x1="350" y1="24" x2="350" y2="178"/><line x1="400" y1="24" x2="400" y2="178"/><line x1="450" y1="24" x2="450" y2="178"/><line x1="500" y1="24" x2="500" y2="178"/><line x1="550" y1="24" x2="550" y2="178"/><line x1="600" y1="24" x2="600" y2="178"/><line x1="650" y1="24" x2="650" y2="178"/><line x1="700" y1="24" x2="700" y2="178"/></g>
-  <g class="sm mid" fill="#555"><text x="230" y="17" text-anchor="middle">Dec</text><text x="275" y="17" text-anchor="middle">14</text><text x="325" y="17" text-anchor="middle">15</text><text x="375" y="17" text-anchor="middle">16</text><text x="425" y="17" text-anchor="middle">17</text><text x="475" y="17" text-anchor="middle">18</text><text x="525" y="17" text-anchor="middle">19</text><text x="575" y="17" text-anchor="middle">20</text><text x="625" y="17" text-anchor="middle">21</text><text x="675" y="17" text-anchor="middle">22</text><text x="725" y="17" text-anchor="middle">23</text></g>
-  <text x="8" y="45" class="bx">E &#183; one-command solver</text>
-  <rect x="252" y="30" width="96" height="20" rx="4" fill="#ededed" stroke="#222"/>
-  <text x="8" y="75" class="bx">D &#183; detection script</text>
-  <rect x="302" y="60" width="146" height="20" rx="4" fill="#ffffff" stroke="#222"/>
-  <text x="8" y="105" class="bx">A&#8211;C &#183; TLS lab (RSA / 1.3 / key log)</text>
-  <rect x="402" y="90" width="196" height="20" rx="4" fill="#ffffff" stroke="#222"/>
-  <text x="8" y="135" class="bx">F &#183; Brainwallet (optional)</text>
-  <rect x="452" y="120" width="196" height="20" rx="4" fill="#ffffff" stroke="#999" stroke-dasharray="4 3"/>
-  <text x="8" y="165" class="bx">final report and proofreading</text>
-  <rect x="552" y="150" width="196" height="20" rx="4" fill="#ffffff" stroke="#222"/>
-  <line x1="750" y1="24" x2="750" y2="178" stroke="#222" stroke-width="1.6" stroke-dasharray="5 3"/>
-  <text x="748" y="190" class="sm end" fill="#222">final deadline</text>
+<svg viewBox="0 0 760 162" role="img" aria-label="Schedule until the final deadline">
+  <g stroke="#e3e3e3"><line x1="250" y1="24" x2="250" y2="148"/><line x1="300" y1="24" x2="300" y2="148"/><line x1="350" y1="24" x2="350" y2="148"/><line x1="400" y1="24" x2="400" y2="148"/><line x1="450" y1="24" x2="450" y2="148"/><line x1="500" y1="24" x2="500" y2="148"/><line x1="550" y1="24" x2="550" y2="148"/><line x1="600" y1="24" x2="600" y2="148"/><line x1="650" y1="24" x2="650" y2="148"/><line x1="700" y1="24" x2="700" y2="148"/></g>
+  <g class="sm mid" fill="#555"><text x="230" y="17" text-anchor="middle">Dec</text><text x="275" y="17" text-anchor="middle">24</text><text x="325" y="17" text-anchor="middle">25</text><text x="375" y="17" text-anchor="middle">26</text><text x="425" y="17" text-anchor="middle">27</text><text x="475" y="17" text-anchor="middle">28</text><text x="525" y="17" text-anchor="middle">29</text><text x="575" y="17" text-anchor="middle">30</text><text x="625" y="17" text-anchor="middle">31</text><text x="675" y="17" text-anchor="middle">1 Jan</text><text x="725" y="17" text-anchor="middle">2 Jan</text></g>
+  <text x="8" y="45" class="bx">one-command solver (done)</text>
+  <rect x="252" y="30" width="46" height="20" rx="4" fill="#ededed" stroke="#222"/>
+  <text x="8" y="75" class="bx">detection rules and predictions</text>
+  <rect x="302" y="60" width="96" height="20" rx="4" fill="#ffffff" stroke="#222"/>
+  <text x="8" y="105" class="bx">blind run and results table</text>
+  <rect x="402" y="90" width="46" height="20" rx="4" fill="#ffffff" stroke="#222"/>
+  <text x="8" y="135" class="bx">rewriting, screenshots, corrections</text>
+  <rect x="452" y="120" width="246" height="20" rx="4" fill="#ffffff" stroke="#222"/>
+  <line x1="750" y1="24" x2="750" y2="148" stroke="#222" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="748" y="160" class="sm end" fill="#222">final deadline</text>
 </svg>
-<figcaption>Schedule until the final submission (dashed: optional).</figcaption>
+<figcaption>Schedule until the final submission. 2 January is kept in reserve.</figcaption>
 </figure>
+<p><b>Future work.</b> Two ideas from the first draft are outside the scope of this project now: a local lab that compares a leaked long-term key under TLS&nbsp;1.2 with RSA key exchange against TLS&nbsp;1.3 with and without an exported key log, and SwampCTF 2019 &ldquo;Brainwallet&rdquo; as an example of weak Diffie&ndash;Hellman parameters.</p>
 
 <!-- =================================================================== 7 EVALUATION -->
 <h1 class="num">Evaluation and lessons learned</h1>
@@ -664,17 +667,18 @@ SECRET_KEY=dev_secret_123</div>
   <div><h4>Limitations</h4>
   <ul class="small">
     <li>Not solved fully alone: hints, a second AI for the key-log code, the writeup for the flag format.</li>
-    <li>The customization, which should carry most of the depth, is not finished yet.</li>
+    <li>How the attacker obtained the key log is inferred, not recorded (&sect;3.3).</li>
+    <li>The proposed fixes are not tested, and the detection script has no results yet.</li>
   </ul></div>
 </div>
 <p><b>Lessons.</b> (1) Read the statement as a specification of the flag. (2) Draw the whole attack backwards from the goal before following hints. (3) Check that a command&rsquo;s <i>output is correct</i>, not only that it runs. (4) When manual reading stalls, switch to a systematic search with an elimination table.</p>
 
 <!-- =================================================================== 8 CONCLUSION -->
 <h1 class="num">Conclusion</h1>
-<p>TLS 1.3 and QUIC worked exactly as designed; nothing was broken mathematically. Three operational mistakes &mdash; an unauthenticated telemetry trigger, a key log &ldquo;encrypted&rdquo; with a key whose seed travels alongside, and secrets packaged with source code &mdash; let a passive observer read a live connection and then take it over. The final version will add the solver, the detection script and the lab that put a leaked long-term key and a leaked session key side by side.</p>
+<p>TLS 1.3 and QUIC worked exactly as designed; nothing was broken mathematically. Three operational mistakes &mdash; an unauthenticated telemetry trigger, a key log &ldquo;encrypted&rdquo; with a key whose seed travels alongside, and secrets packaged with source code &mdash; were enough for an attacker to take over a live connection and read its data. How the attacker obtained the leaked key log is not in the capture; sniffing is the most likely explanation. The solver now reproduces the whole result with one command. The final version will add the detection script and its blind-test results.</p>
 
 <h1 class="unnum" style="font-size:12.5pt">Declaration of generative AI and AI-assisted technologies</h1>
-<p class="small">The lecturer allowed AI tools. I used Claude (Anthropic) as a tutor: graded hints (never the flag) while I solved the challenge, explanations, command checks, logbook organisation, and drafting this interim report from my logbook and evidence; the text will be revised in my own words for the final version. A second AI assistant helped implement the HKDF/AES-GCM script. All results were re-run and checked against stored evidence; every AI interaction is labelled in <code>logbook.md</code>.</p>
+<p class="small">The lecturer allowed AI tools. I used Claude (Anthropic) as a tutor: graded hints (never the flag) while I solved the challenge, explanations, command checks, logbook organisation, and drafting this interim report from my logbook and evidence; the text will be revised in my own words for the final version. Claude also wrote the one-command solver, which combines the two earlier scripts, and generated the simulated captures, the answer key, the scoring script and the program frame of the detection script. The three detection rules are left for me to write. A second AI assistant helped implement the HKDF/AES-GCM script. All results were re-run and checked against stored evidence; every AI interaction is labelled in <code>logbook.md</code>.</p>
 
 <h1 class="unnum" style="font-size:12.5pt">Data availability</h1>
 <p class="small">The scripts, evidence, logbook and the source of this report are available at <code>https://github.com/phuck40clnq/network_security</code>.</p>
@@ -698,10 +702,12 @@ SECRET_KEY=dev_secret_123</div>
 <section class="appendix">
 <h1 class="num" style="font-size:12.5pt">Appendix: files and baseline</h1>
 <table class="small">
-<thead><tr><th style="width:42%">File (in the zip and the repository)</th><th>Content</th></tr></thead>
+<thead><tr><th style="width:42%">File (in the repository)</th><th>Content</th></tr></thead>
 <tbody>
 <tr><td><code>scripts/03_decrypt_telemetry_keylog.py</code></td><td>HKDF + AES-GCM over the telemetry chunks; tries six combinations; writes the key log</td></tr>
 <tr><td><code>scripts/03_decrypt_flag_token.py</code></td><td>Decrypts the <code>/flag</code> Fernet token with <code>AES_FLAG_KEY</code></td></tr>
+<tr><td><code>scripts/03_solve.py</code></td><td>One command from <code>Chal.pcap</code> to the flag</td></tr>
+<tr><td><code>detection/</code></td><td>Six simulated captures, frame of the detection script, scoring script, hash of the answer key</td></tr>
 <tr><td><code>evidence/</code></td><td>Recovered key log, stolen archive, token, flag, hashes</td></tr>
 <tr><td><code>logbook.md</code></td><td>Hour-by-hour log; every hint and AI use labelled</td></tr>
 </tbody>

@@ -16,3 +16,12 @@ report/cas-sc.cls
 report/cas-common.sty
 report/thumbnails/
 report/build_pdf.py
+
+# python virtualenv
+.venv/
+
+# blind detection test: answer key and capture generator
+detection/KHONG_MO/
+
+# myTLS lab: server private key and local flag
+lab/mytls/secret_KHONG_MO/

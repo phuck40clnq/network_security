@@ -4,7 +4,7 @@ CTF Jeopardy practical project for **Network Security (UET.CN3124)**, VNU Univer
 
 The project investigates **niteCTF 2025 "Quick Mistake"** (forensics): a TLS key log leaks through an unauthenticated telemetry feature, and the attacker uses it to take over a legitimate QUIC/HTTP/3 connection.
 
-**Report:** [`submit/CTF_report_v1.pdf`](submit/CTF_report_v1.pdf). This is the interim draft v1 from 13 December 2026; the customization part is still in progress.
+**Report:** [`submit/CTF_report_v2_draft.pdf`](submit/CTF_report_v2_draft.pdf), draft v2 from 24 December 2026; the detection part is still in progress. The first interim draft is [`submit/CTF_report_v1.pdf`](submit/CTF_report_v1.pdf) (13 December 2026).
 
 > Spoiler warning: this repository contains the full solution and the flag.
 
@@ -16,6 +16,8 @@ The project investigates **niteCTF 2025 "Quick Mistake"** (forensics): a TLS key
 | `report/build_report.py` | Prints the report to PDF with headless Google Chrome |
 | `anchor/` | Challenge files with their sources and SHA-256 hashes (`anchor/SOURCES.md`) |
 | `scripts/` | Solver scripts; how to run them is in `scripts/README.md` |
+| `detection/` | Blind test for the detection script: simulated captures, script frame, scoring; see `detection/README.md` |
+| `lab/` | Local copy of another CTF challenge (myTLS), studied separately and not part of the report |
 | `evidence/` | Recovered key log, stolen archive, flag token, flag |
 | `logbook.md` | Hour-by-hour working log in Vietnamese, with every hint and AI use labelled |
 
@@ -26,16 +28,14 @@ The project investigates **niteCTF 2025 "Quick Mistake"** (forensics): a TLS key
 Requirements: Wireshark/tshark 4.x, and Python 3 with the `cryptography` package.
 
 ```sh
-# 1. Recover the TLS key log from the sniffed telemetry
-python3 -I scripts/03_decrypt_telemetry_keylog.py        # writes evidence/03_sslkeylog_recovered.txt
+python3 -m venv .venv
+.venv/bin/python -m pip install cryptography
 
-# 2. Read the hijacked connection
-tshark -r anchor/03_quick_mistake/Chal.pcap \
-  -o tls.keylog_file:evidence/03_sslkeylog_recovered.txt -Y http3.headers.method
-
-# 3. Decrypt the /flag token with the stolen key
-env $(cat evidence/03_app/.env | xargs) python3 -I scripts/03_decrypt_flag_token.py
+# From the capture to the flag in one command
+.venv/bin/python -I scripts/03_solve.py --expect evidence/03_flag.txt
 
 # Rebuild the PDF (macOS + Google Chrome)
 python3 -I report/build_report.py
 ```
+
+The two step-by-step scripts are described in `scripts/README.md`.
