@@ -20,8 +20,8 @@ report/build_pdf.py
 # python virtualenv
 .venv/
 
-# blind detection test: answer key and capture generator
-detection/KHONG_MO/
+# files named for the course submission
+submit/nop/
 
 # myTLS lab: server private key and local flag
 lab/mytls/secret_KHONG_MO/

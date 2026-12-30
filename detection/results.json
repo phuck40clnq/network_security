@@ -1,0 +1,152 @@
+{
+ "t1.pcap": {
+  "luat1": [],
+  "luat2": [],
+  "luat3": []
+ },
+ "t2.pcap": {
+  "luat1": [],
+  "luat2": [],
+  "luat3": [
+   {
+    "frame": 69,
+    "ly_do": "IP ngoài mạng nội bộ (192.0.2.20) gọi /telemetry."
+   }
+  ]
+ },
+ "t3.pcap": {
+  "luat1": [],
+  "luat2": [
+   {
+    "frame": 111,
+    "ly_do": "CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại."
+   },
+   {
+    "frame": 113,
+    "ly_do": "CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại."
+   },
+   {
+    "frame": 116,
+    "ly_do": "CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại."
+   },
+   {
+    "frame": 121,
+    "ly_do": "CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại."
+   },
+   {
+    "frame": 124,
+    "ly_do": "CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại."
+   },
+   {
+    "frame": 128,
+    "ly_do": "CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại."
+   },
+   {
+    "frame": 131,
+    "ly_do": "CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại."
+   },
+   {
+    "frame": 141,
+    "ly_do": "CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại."
+   },
+   {
+    "frame": 144,
+    "ly_do": "CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại."
+   }
+  ],
+  "luat3": []
+ },
+ "t4.pcap": {
+  "luat1": [],
+  "luat2": [],
+  "luat3": []
+ },
+ "t5.pcap": {
+  "luat1": [
+   {
+    "frame": 95,
+    "ly_do": "Gói trên cổng 4433 mang nội dung JSON không mã hóa."
+   },
+   {
+    "frame": 96,
+    "ly_do": "Gói trên cổng 4433 mang nội dung JSON không mã hóa."
+   },
+   {
+    "frame": 97,
+    "ly_do": "Gói trên cổng 4433 mang nội dung JSON không mã hóa."
+   }
+  ],
+  "luat2": [
+   {
+    "frame": 130,
+    "ly_do": "CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại."
+   },
+   {
+    "frame": 132,
+    "ly_do": "CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại."
+   },
+   {
+    "frame": 134,
+    "ly_do": "CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại."
+   },
+   {
+    "frame": 137,
+    "ly_do": "CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại."
+   },
+   {
+    "frame": 140,
+    "ly_do": "CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại."
+   }
+  ],
+  "luat3": [
+   {
+    "frame": 59,
+    "ly_do": "IP ngoài mạng nội bộ (192.0.2.93) gọi /telemetry."
+   }
+  ]
+ },
+ "t6.pcap": {
+  "luat1": [
+   {
+    "frame": 90,
+    "ly_do": "Gói trên cổng 4433 mang nội dung JSON không mã hóa."
+   },
+   {
+    "frame": 91,
+    "ly_do": "Gói trên cổng 4433 mang nội dung JSON không mã hóa."
+   },
+   {
+    "frame": 92,
+    "ly_do": "Gói trên cổng 4433 mang nội dung JSON không mã hóa."
+   }
+  ],
+  "luat2": [
+   {
+    "frame": 141,
+    "ly_do": "CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại."
+   },
+   {
+    "frame": 143,
+    "ly_do": "CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại."
+   },
+   {
+    "frame": 146,
+    "ly_do": "CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại."
+   },
+   {
+    "frame": 147,
+    "ly_do": "CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại."
+   },
+   {
+    "frame": 150,
+    "ly_do": "CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại."
+   }
+  ],
+  "luat3": [
+   {
+    "frame": 70,
+    "ly_do": "IP ngoài mạng nội bộ (192.0.2.218) gọi /telemetry?full=1."
+   }
+  ]
+ }
+}

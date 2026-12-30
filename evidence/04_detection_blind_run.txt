@@ -1,0 +1,95 @@
+# Lần chạy mù đầu tiên. Chạy bởi AI (Claude) theo yêu cầu của người dùng.
+Wed Dec 30 02:18:04 +07 2026
+# shasum -a 256 detection/detect.py detection/KHONG_MO/dap_an.json
+32692001edadcc7f66685742d04ec75a225f8052e16cdbbf2cc04e2b00e7a0b1  detection/detect.py
+e775990faaea460d69ac448268a5022bd10361c6abca4e12f2a60ee702e656a7  detection/KHONG_MO/dap_an.json
+
+$ python3 -I detection/detect.py
+
+== t1.pcap (179 gói)
+  luat1: im lặng
+  luat2: im lặng
+  luat3: im lặng
+
+== t2.pcap (207 gói)
+  luat1: im lặng
+  luat2: im lặng
+  luat3: 1 cảnh báo
+     gói 69: IP ngoài mạng nội bộ (192.0.2.20) gọi /telemetry.
+
+== t3.pcap (187 gói)
+  luat1: im lặng
+  luat2: 9 cảnh báo
+     gói 111: CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại.
+     gói 113: CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại.
+     gói 116: CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại.
+     gói 121: CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại.
+     gói 124: CID 2043bfa9979e426e của 198.51.100.196 bị IP khác (192.0.2.216) dùng lại.
+     ... và 4 cảnh báo nữa
+  luat3: im lặng
+
+== t4.pcap (171 gói)
+  luat1: im lặng
+  luat2: im lặng
+  luat3: im lặng
+
+== t5.pcap (195 gói)
+  luat1: 3 cảnh báo
+     gói 95: Gói trên cổng 4433 mang nội dung JSON không mã hóa.
+     gói 96: Gói trên cổng 4433 mang nội dung JSON không mã hóa.
+     gói 97: Gói trên cổng 4433 mang nội dung JSON không mã hóa.
+  luat2: 5 cảnh báo
+     gói 130: CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại.
+     gói 132: CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại.
+     gói 134: CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại.
+     gói 137: CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại.
+     gói 140: CID 5ff0bde478282da6 của 198.51.100.134 bị IP khác (192.0.2.93) dùng lại.
+  luat3: 1 cảnh báo
+     gói 59: IP ngoài mạng nội bộ (192.0.2.93) gọi /telemetry.
+
+== t6.pcap (187 gói)
+  luat1: 3 cảnh báo
+     gói 90: Gói trên cổng 4433 mang nội dung JSON không mã hóa.
+     gói 91: Gói trên cổng 4433 mang nội dung JSON không mã hóa.
+     gói 92: Gói trên cổng 4433 mang nội dung JSON không mã hóa.
+  luat2: 5 cảnh báo
+     gói 141: CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại.
+     gói 143: CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại.
+     gói 146: CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại.
+     gói 147: CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại.
+     gói 150: CID ea0a38488d72e26a của 198.51.100.154 bị IP khác (192.0.2.17) dùng lại.
+  luat3: 1 cảnh báo
+     gói 70: IP ngoài mạng nội bộ (192.0.2.218) gọi /telemetry?full=1.
+
+Đã ghi /Users/ngcphuc/phuc/school/uet_3_i/network_security/detection/results.json
+
+$ python3 -I detection/score.py --mo
+Mã băm đáp án khớp README.md.
+Kết quả đủ và đúng định dạng.
+
+File     Loại                luat1       luat2       luat3       
+t1.pcap  sạch                im đúng     im đúng     im đúng     
+t2.pcap  biến thể tấn công   BỎ SÓT      BỎ SÓT      bắt đúng    
+t3.pcap  đổi mạng hợp lệ     im đúng     BÁO NHẦM    im đúng     
+t4.pcap  sạch                im đúng     im đúng     im đúng     
+t5.pcap  tấn công            bắt đúng    bắt đúng    bắt đúng    
+t6.pcap  biến thể tấn công   bắt đúng    bắt đúng    bắt đúng    
+
+Tổng theo luật:
+  luat1: BỎ SÓT 1, bắt đúng 2, im đúng 3
+  luat2: BÁO NHẦM 1, BỎ SÓT 1, bắt đúng 2, im đúng 2
+  luat3: bắt đúng 3, im đúng 3
+
+Mỗi file là gì, và mẫu của từng luật có xuất hiện theo nghĩa đen không:
+  t1.pcap: NAT đổi cổng cùng IP, JSON số liệu ở UDP 5140, admin nội bộ gọi /telemetry
+      luat1 không, luat2 không, luat3 không
+  t2.pcap: JSON gửi qua UDP 5140 thay vì cổng QUIC; attacker đổi sang CID mới
+      luat1 không, luat2 không, luat3 có
+  t3.pcap: client đổi IP, giữ CID (NAT/CGNAT rebinding), server xác thực đường mới
+      luat1 không, luat2 có, luat3 không
+  t4.pcap: lưu lượng thường
+      luat1 không, luat2 không, luat3 không
+  t5.pcap: đủ chuỗi như Chal.pcap
+      luat1 có, luat2 có, luat3 có
+  t6.pcap: POST có query; JSON dạng mảng, đổi tên trường; hijack từ IP thứ hai
+      luat1 có, luat2 có, luat3 có

@@ -1,0 +1,208 @@
+{
+ "muoi": "43f6924c2841452e8327153373f589a7",
+ "files": {
+  "t1.pcap": {
+   "loai": "sạch",
+   "mo_ta": "NAT đổi cổng cùng IP, JSON số liệu ở UDP 5140, admin nội bộ gọi /telemetry",
+   "sha256": "f2f1c0ee0be8ba06d8b4738ea63d34b500d5f1e035b6cfc1af477a9b32b67687",
+   "luat": {
+    "luat1": {
+     "tan_cong": false,
+     "nghia_den": false,
+     "goi": []
+    },
+    "luat2": {
+     "tan_cong": false,
+     "nghia_den": false,
+     "goi": []
+    },
+    "luat3": {
+     "tan_cong": false,
+     "nghia_den": false,
+     "goi": []
+    }
+   }
+  },
+  "t2.pcap": {
+   "loai": "biến thể tấn công",
+   "mo_ta": "JSON gửi qua UDP 5140 thay vì cổng QUIC; attacker đổi sang CID mới",
+   "sha256": "c62cc9afe4a413f9c336498a528d9e721e8c46df1289b38c5ecc6137dbf16023",
+   "luat": {
+    "luat1": {
+     "tan_cong": true,
+     "nghia_den": false,
+     "goi": [
+      93,
+      94,
+      95
+     ]
+    },
+    "luat2": {
+     "tan_cong": true,
+     "nghia_den": false,
+     "goi": [
+      140,
+      141,
+      142,
+      143,
+      144,
+      154,
+      155,
+      156,
+      157
+     ]
+    },
+    "luat3": {
+     "tan_cong": true,
+     "nghia_den": true,
+     "goi": [
+      69
+     ]
+    }
+   }
+  },
+  "t3.pcap": {
+   "loai": "đổi mạng hợp lệ",
+   "mo_ta": "client đổi IP, giữ CID (NAT/CGNAT rebinding), server xác thực đường mới",
+   "sha256": "7e26f86207517957d391d8d629f5d83cf3d593b059cc00575c1fc5efecec20fb",
+   "luat": {
+    "luat1": {
+     "tan_cong": false,
+     "nghia_den": false,
+     "goi": []
+    },
+    "luat2": {
+     "tan_cong": false,
+     "nghia_den": true,
+     "goi": [
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      121,
+      122,
+      123,
+      124,
+      125,
+      128,
+      129,
+      130,
+      131,
+      132,
+      141,
+      142,
+      143,
+      144
+     ]
+    },
+    "luat3": {
+     "tan_cong": false,
+     "nghia_den": false,
+     "goi": []
+    }
+   }
+  },
+  "t4.pcap": {
+   "loai": "sạch",
+   "mo_ta": "lưu lượng thường",
+   "sha256": "42012d3b425daec3b582d567abacdf3ca49af64b5396001d1243bcc70ce452d2",
+   "luat": {
+    "luat1": {
+     "tan_cong": false,
+     "nghia_den": false,
+     "goi": []
+    },
+    "luat2": {
+     "tan_cong": false,
+     "nghia_den": false,
+     "goi": []
+    },
+    "luat3": {
+     "tan_cong": false,
+     "nghia_den": false,
+     "goi": []
+    }
+   }
+  },
+  "t5.pcap": {
+   "loai": "tấn công",
+   "mo_ta": "đủ chuỗi như Chal.pcap",
+   "sha256": "b25ce287f4e3fba1a2c36fe012a86b06040d143900f15af93c5e2b3d7d7352cf",
+   "luat": {
+    "luat1": {
+     "tan_cong": true,
+     "nghia_den": true,
+     "goi": [
+      95,
+      96,
+      97
+     ]
+    },
+    "luat2": {
+     "tan_cong": true,
+     "nghia_den": true,
+     "goi": [
+      130,
+      131,
+      132,
+      133,
+      134,
+      137,
+      138,
+      139,
+      140,
+      141
+     ]
+    },
+    "luat3": {
+     "tan_cong": true,
+     "nghia_den": true,
+     "goi": [
+      59
+     ]
+    }
+   }
+  },
+  "t6.pcap": {
+   "loai": "biến thể tấn công",
+   "mo_ta": "POST có query; JSON dạng mảng, đổi tên trường; hijack từ IP thứ hai",
+   "sha256": "5b62a50edb110ab169a5ca99d34342ad2466875c000b4d4f73c87336a5e856fe",
+   "luat": {
+    "luat1": {
+     "tan_cong": true,
+     "nghia_den": true,
+     "goi": [
+      90,
+      91,
+      92
+     ]
+    },
+    "luat2": {
+     "tan_cong": true,
+     "nghia_den": true,
+     "goi": [
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150
+     ]
+    },
+    "luat3": {
+     "tan_cong": true,
+     "nghia_den": true,
+     "goi": [
+      70
+     ]
+    }
+   }
+  }
+ }
+}

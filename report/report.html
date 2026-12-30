@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>When Encryption Is Not Enough - UET.CN3124 CTF Project (draft v2)</title>
+<title>When Encryption Is Not Enough - UET.CN3124 CTF Project (final report)</title>
 <!-- Source of the PDF report. Build:  python3 -I report/build_report.py  -->
 <style>
 @page { size: A4; margin: 24mm 24mm 22mm 24mm;
@@ -12,7 +12,7 @@
 html { font-family: "Times New Roman", Times, serif; font-size: 11pt; line-height: 1.42; color: #000; }
 body { margin: 0; counter-reset: sec fig tab; }
 p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
-code, .mono { font-family: Menlo, Monaco, monospace; font-size: 8.5pt; }
+code, .mono { font-family: Menlo, Monaco, monospace; font-size: 8.5pt; hyphens: none; }
 
 /* cover */
 .cover { page: cover; break-after: page; height: 271mm; border: 2px solid #000; padding: 16mm 18mm 14mm;
@@ -28,6 +28,12 @@ code, .mono { font-family: Menlo, Monaco, monospace; font-size: 8.5pt; }
 .cover table.meta td:first-child { font-weight: bold; padding-right: 26px; }
 .cover .grow { flex: 1; }
 .cover .city { font-weight: bold; font-size: 12pt; }
+
+/* project information on page 2 */
+table.info { font-size: 10pt; margin: 0 0 16pt; }
+table.info td { padding: 2.5pt 6pt; }
+table.info td:nth-child(odd) { font-weight: bold; width: 16%; }
+table.info td:nth-child(even) { width: 34%; }
 
 /* headings */
 h1 { font-size: 16pt; margin: 22pt 0 9pt; break-after: avoid; }
@@ -54,11 +60,17 @@ thead tr { border-bottom: 0.6px solid #000; }
 th { font-weight: normal; }
 th, td { padding: 3pt 6pt; vertical-align: top; }
 td.c, th.c { text-align: center; }
+/* light column lines and white/grey rows, for easier reading (not on the cover) */
+table:not(.meta) :is(th, td) + :is(th, td) { background: linear-gradient(#a6a6a6, #a6a6a6) left top / 0.6px 100% no-repeat; }
+table:not(.meta) thead tr { background: #dedede; }
+table:not(.meta) tbody tr:nth-child(even) { background: #f2f2f2; }
+table:not(.meta) :is(tr, th, td) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .chip { font: inherit; }
 .dot { font-size: 9pt; }
+.fr { font-size: 8.2pt; }
 
 /* listings (like LaTeX lstlisting, frame=single) */
-.term { border: 0.6px solid #000; padding: 5pt 7pt; margin: 7pt 0 9pt; font: 7.9pt/1.42 Menlo, Monaco, monospace;
+.term { border: 0.6px solid #000; padding: 5pt 7pt; margin: 7pt 0.6pt 9pt; font: 7.9pt/1.42 Menlo, Monaco, monospace;
         white-space: pre-wrap; text-align: left; break-inside: avoid; color: #000; }
 .term .tt { display: none; }
 .term .cm { color: #555; }
@@ -66,6 +78,7 @@ td.c, th.c { text-align: center; }
 
 /* text blocks */
 .hyp b, .find b:first-child { font-style: italic; font-weight: normal; }
+.find { margin-bottom: 6pt; }
 .find p:last-child { margin-bottom: 0; }
 .question { font-style: italic; margin: 4pt 22pt 10pt; }
 .note { margin: 4pt 22pt 8pt; font-size: 10.4pt; }
@@ -117,21 +130,27 @@ svg .b { font-weight: bold; }
   <div class="course">NETWORK SECURITY (UET.CN3124)<br>CTF JEOPARDY PRACTICAL PROJECT</div>
   <div class="title">When Encryption Is Not Enough</div>
   <div class="subtitle">A leaked TLS key log and a hijacked QUIC connection<br>in niteCTF 2025 &ldquo;Quick Mistake&rdquo;</div>
-  <div class="draft">Interim report &middot; draft v2 &middot; work in progress</div>
+  <div class="draft">Final report</div>
   <table class="meta">
     <tr><td>Student</td><td>Nguyen Cong Phuc &mdash; 24021598</td></tr>
+    <tr><td>Class</td><td>INT3307E_1</td></tr>
     <tr><td>Topic</td><td>Network &amp; Protocol Analysis</td></tr>
     <tr><td>Challenge</td><td>niteCTF 2025 &ldquo;Quick Mistake&rdquo; (forensics), CTFtime event #2851</td></tr>
-    <tr><td>This version</td><td>24 December 2026 (draft v2; v1 submitted 13 December 2026)</td></tr>
-    <tr><td>Final deadline</td><td>2 January 2027</td></tr>
+    <tr><td>Submitted</td><td>31 December 2026 (provisional: 13 December 2026)</td></tr>
   </table>
   <div class="grow"></div>
   <div class="city">HANOI &ndash; 2026</div>
 </section>
 
 <!-- =================================================================== AT A GLANCE -->
+<table class="info">
+<tr><td>Course</td><td>UET.CN3124 &ndash; Network Security</td><td>Student</td><td>Nguyen Cong Phuc</td></tr>
+<tr><td>Project</td><td>When Encryption Is Not Enough</td><td>Student ID</td><td>24021598 (class INT3307E_1)</td></tr>
+<tr><td>CTF topic</td><td>Network &amp; Protocol Analysis</td><td>Submitted</td><td>31 December 2026</td></tr>
+<tr><td>Challenge</td><td>niteCTF 2025 &ldquo;Quick Mistake&rdquo;</td><td>Due date</td><td>31 December 2026, 9:30</td></tr>
+</table>
 <h1 class="unnum" style="margin-top:0">Summary</h1>
-<p>An attacker read and then took over a QUIC connection that was fully protected by TLS&nbsp;1.3 &mdash; without breaking any cryptography. Everything below was reconstructed from one packet capture, <code>Chal.pcap</code>.</p>
+<p>An attacker took over a QUIC connection that was protected by TLS&nbsp;1.3 and used it to read internal data &mdash; without breaking any cryptography. Everything below was reconstructed from one packet capture, <code>Chal.pcap</code>.</p>
 
 <figure class="f">
 <svg viewBox="0 0 760 296" role="img" aria-label="Attack chain in six steps">
@@ -174,7 +193,7 @@ svg .b { font-weight: bold; }
   <text x="305" y="199" class="bt">Exfiltrate</text>
   <text x="279" y="222" class="bx">GET /source &#8594; app.tar.gz + .env</text>
   <text x="279" y="239" class="bx">GET /flag &#8594; encrypted token</text>
-  <text x="279" y="275" class="tag">frames 373&#8211;377</text>
+  <text x="279" y="275" class="tag">frames 370&#8211;377</text>
 
   <rect x="8" y="172" width="226" height="112" rx="8" fill="#ffffff" stroke="#222" stroke-width="1.1"/>
   <circle cx="28" cy="194" r="11" fill="#222"/><text x="28" y="198.5" class="n">6</text>
@@ -190,23 +209,23 @@ svg .b { font-weight: bold; }
   <line x1="524" y1="228" x2="496" y2="228" stroke="#666" stroke-width="2" marker-end="url(#ah-gray)"/>
   <line x1="265" y1="228" x2="237" y2="228" stroke="#666" stroke-width="2" marker-end="url(#ah-gray)"/>
 </svg>
-<figcaption>The attack chain. The grey box is the server&rsquo;s mistake that makes the rest possible. Step 3 is my reconstruction: the capture shows the leak and the later use of the keys, not how the attacker obtained them.</figcaption>
+<figcaption>The attack chain. The grey box is the server&rsquo;s mistake that makes the rest possible. Step 3 is my reconstruction: the capture shows the leak and the later use of the keys, not how the attacker obtained them. The link between steps 1 and 2 is also inferred.</figcaption>
 </figure>
 
 
 <div class="answer">
   <div class="q">What was compromised?</div>
-  <div>The QUIC connection of client <code>198.51.100.10</code>, taken over from <code>192.0.2.66</code> by reusing connection ID <code>2457ce19cb87e0eb</code>.</div>
+  <div>The QUIC connection of client <code>198.51.100.10</code>, taken over from <code>192.0.2.66</code> with the leaked session keys. The attacker sends to the server&rsquo;s ID for this connection, <code>d9cb957fd807846c</code>; the flag uses the client&rsquo;s own ID, <code>2457ce19cb87e0eb</code>.</div>
   <div class="q">What did the attacker get?</div>
   <div>The internal app&rsquo;s source archive with its <code>.env</code> secrets &mdash; and the flag, which those secrets decrypt.</div>
-  <div class="q">Status of this draft</div>
-  <div>Solution, analysis and the one-command solver are done; the detection script (Section 6) is in progress and has no results yet.</div>
+  <div class="q">Can it be detected?</div>
+  <div>Partly, and without any key. On six simulated captures, three simple rules together flagged all three attacks, with one false alarm. The test was small and not fully blind (Section 6.3).</div>
 </div>
 
 <!-- =================================================================== 1 INTRODUCTION -->
-<h1 class="num newpage">Introduction and objectives</h1>
+<h1 class="num newpage" style="margin-top:0">Introduction and objectives</h1>
 <p>Modern protocols encrypt almost everything, so attackers rarely break the cipher &mdash; they steal a secret instead. This project follows one question through a real CTF challenge:</p>
-<div class="question">When a secret leaks &mdash; a password, a long-term private key or a session key &mdash; how much &ldquo;encrypted&rdquo; traffic becomes readable, and which protection stops which path?</div>
+<div class="question">When a secret leaks &mdash; a long-term private key or a session key &mdash; how much &ldquo;encrypted&rdquo; traffic becomes readable, and which protection stops which path?</div>
 
 <figure class="t">
 <figcaption>Challenge selection. Candidates came from events listed on CTFtime, as the lecturer advised.</figcaption>
@@ -222,8 +241,22 @@ svg .b { font-weight: bold; }
 </table>
 </figure>
 
-<p><b>Objectives.</b> (1) Solve the challenge from the capture alone and explain every step; (2) explain why TLS&nbsp;1.3 did not protect the traffic; (3) derive detection signs and fixes for each stage; (4) make it reproducible with scripts and a logbook that records every hint and every AI interaction. The project follows scale option (ii) of the description: one solid challenge plus substantial customization [11].</p>
-<p class="small"><b>Environment.</b> MacBook Pro 2017, macOS 13.7.8 &middot; Wireshark/tshark 4.6.4 (command line, so every step can be re-run) &middot; Python 3 with <code>cryptography</code> &middot; fully offline; extracted files are listed before unpacking and never executed.</p>
+<p><b>Topic and focus.</b> niteCTF lists this challenge under forensics. I place it under <i>Network &amp; Protocol Analysis</i>, because all the evidence is network traffic and the work is to read and decrypt QUIC, TLS&nbsp;1.3 and HTTP/3. It brings together three themes of network security: secure transport, key management and traffic monitoring.</p>
+<p><b>Objectives.</b> (1) Solve the challenge from the capture alone and explain every step; (2) explain why TLS&nbsp;1.3 did not protect the traffic; (3) derive detection signs and fixes for each stage, and test the detection signs; (4) make it reproducible with scripts and a logbook that records the hints and the use of AI. The project follows scale option (ii) of the description: one solid challenge plus substantial customization [11].</p>
+<p><b>Plan and outcome.</b> The table separates the core work from the planned and optional extensions. The provisional report of 13 December set the extensions. I dropped the TLS lab and &ldquo;Brainwallet&rdquo; after the change of plan described in Section 6.</p>
+<table style="margin:0 0 9pt; break-inside:avoid">
+<thead><tr><th style="width:38%">Work</th><th style="width:10%">Type</th><th style="width:30%">Outcome</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Choose the challenge, solve the baseline</td><td>core</td><td>done, 6&ndash;7 December</td><td>Table 1, Appendix A</td></tr>
+<tr><td>Investigate Quick Mistake</td><td>core</td><td>done, 8&ndash;10 December</td><td>Sections 3 and 4</td></tr>
+<tr><td>One-command solver</td><td>planned</td><td>done, 24 December</td><td>Section 6.1</td></tr>
+<tr><td>Detection script, tested on three captures</td><td>planned</td><td>done with six, 24&ndash;30 December</td><td>Sections 6.2 and 6.3</td></tr>
+<tr><td>Local TLS lab</td><td>planned</td><td>dropped, now future work</td><td>Section 6.3</td></tr>
+<tr><td>SwampCTF 2019 &ldquo;Brainwallet&rdquo;</td><td>optional</td><td>dropped, now future work</td><td>Section 6.3</td></tr>
+<tr><td>Google CTF 2023 &ldquo;myTLS&rdquo; as main challenge</td><td>not planned</td><td>considered from 16 December, dropped 24 December</td><td>Section 6</td></tr>
+</tbody>
+</table>
+<p class="small"><b>Environment.</b> MacBook Pro 2017, macOS 13.7.8 &middot; Wireshark/tshark 4.6.4 (command line, so every step can be re-run) &middot; Python 3.13 in a virtual environment with <code>cryptography</code> 51.0.1 &middot; the analysis runs offline. No virtual machine was used, because the files taken from the capture are only read and never executed. The setup commands are in <code>README.md</code>.</p>
 
 <!-- =================================================================== 2 BACKGROUND -->
 <h1 class="num">Challenge and background</h1>
@@ -232,18 +265,18 @@ svg .b { font-weight: bold; }
 
 <p>Three ideas are enough to follow the rest of the report:</p>
 <div class="cards">
-  <div class="card"><h4>QUIC connection IDs</h4>QUIC names a connection by its <b>connection ID</b> (CID), not by IP and port, so a phone can change network and keep the connection (&ldquo;migration&rdquo;) [4]. CIDs travel in clear: they are identifiers, not secrets.</div>
-  <div class="card g"><h4>TLS 1.3 and forward secrecy</h4>TLS 1.3 only allows ephemeral (EC)DHE key exchange [6]. A stolen certificate key therefore cannot decrypt recorded traffic. Each connection gets its own session secrets.</div>
+  <div class="card"><h4>QUIC connection IDs</h4>QUIC names a connection by its <b>connection ID</b> (CID), not by IP and port, so a phone can change network and keep the connection (&ldquo;migration&rdquo;) [4]. A packet names the receiver&rsquo;s ID (destination, DCID); handshake packets also name the sender&rsquo;s ID (source, SCID). CIDs travel in clear: they are identifiers, not secrets.</div>
+  <div class="card g"><h4>TLS 1.3 and forward secrecy</h4>TLS 1.3 removed the static RSA key exchange; a handshake with a certificate always uses an ephemeral (EC)DHE exchange [6]. A stolen certificate key therefore cannot decrypt recorded traffic. Each connection gets its own session secrets, and QUIC derives its packet keys from them with HKDF (labels <code>quic key</code>, <code>quic iv</code>, <code>quic hp</code>) [5].</div>
   <div class="card o"><h4>Key log files</h4>A debug feature writes each session&rsquo;s secrets as <code>LABEL client_random secret</code>. Whoever holds this file can decrypt that session in Wireshark [9] &mdash; forward secrecy does not help.</div>
 </div>
 
 <!-- =================================================================== 3 INVESTIGATION -->
 <h1 class="num">Investigation, step by step</h1>
-<p>Each step starts from a <i>hypothesis</i>, runs one command, and ends with a <i>finding</i>. Terminal blocks are real tshark output, re-run on 13 December 2026 (some columns trimmed).</p>
+<p>Each step starts from a <i>hypothesis</i> and ends with a <i>finding</i>. Terminal blocks are real command output, re-run by an AI assistant on 13 and 30 December 2026 and shortened (see the AI declaration). Screenshots of my own re-run on 30 December are in Appendix B.</p>
 
 <h2 class="num">Triage: who talks to whom?</h2>
 <p class="hyp"><b>Hypothesis.</b> Most of the 675 frames are background noise; only a few hosts matter.</p>
-<div class="term"><span class="tt">tshark &mdash; IP conversations</span><span class="p">$</span> tshark -r Chal.pcap -q -z conv,ip        <span class="cm"># columns trimmed</span>
+<div class="term"><span class="tt">tshark &mdash; IP conversations</span><span class="p">$</span> tshark -r Chal.pcap -q -z conv,ip        <span class="cm"># rows and columns trimmed</span>
 Host A          &lt;-&gt; Host B            Frames  Start (s)
 198.51.100.10   &lt;-&gt; 8.8.8.8              150     0.63
 198.51.100.10   &lt;-&gt; 93.184.216.34        120     0.20
@@ -257,13 +290,13 @@ Host A          &lt;-&gt; Host B            Frames  Start (s)
 <figure class="t">
 <figcaption>Hosts and their roles.</figcaption>
 <table>
-<thead><tr><th style="width:19%">Host</th><th style="width:22%">Role</th><th>Evidence</th></tr></thead>
+<thead><tr><th style="width:18%">Host</th><th style="width:14%">Role</th><th>Evidence</th></tr></thead>
 <tbody>
 <tr><td><code>203.0.113.100</code></td><td><span class="chip c-gray">server</span></td><td>QUIC/HTTP/3 on UDP 4433 (<code>server: aioquic</code>); plain HTTP on TCP</td></tr>
 <tr><td><code>198.51.100.10</code></td><td><span class="chip c-blue">client</span></td><td>One short QUIC session at 2.000 s; also generates the web noise</td></tr>
-<tr><td><code>192.0.2.66</code></td><td><span class="chip c-red">attacker</span></td><td>22 frames from 2.04 s: one plain-HTTP request, then QUIC</td></tr>
-<tr><td><code>198.51.100.5</code></td><td><span class="chip c-green">admin host</span></td><td><code>GET /health</code> at 0 s and 5.47 s; a QUIC session at 2.552 s</td></tr>
-<tr><td>everything else</td><td><span class="chip c-gray">decoy noise</span></td><td>web requests that are never answered; NetBIOS broadcasts named <code>&hellip;_GARBAGE</code></td></tr>
+<tr><td><code>192.0.2.66</code></td><td><span class="chip c-red">attacker</span></td><td>22 frames from 2.04 s: three QUIC probes, one plain-HTTP request, then QUIC again</td></tr>
+<tr><td><code>198.51.100.5</code></td><td><span class="chip c-green">admin host</span></td><td><code>GET /health</code> at 0.15 s and 5.47 s; a QUIC session at 2.552 s</td></tr>
+<tr><td>everything else</td><td><span class="chip c-gray">decoy noise</span></td><td>web requests that are never answered; NetBIOS broadcasts named <code style="white-space:nowrap">&hellip;_GARBAGE</code></td></tr>
 </tbody>
 </table>
 </figure>
@@ -272,18 +305,20 @@ Host A          &lt;-&gt; Host B            Frames  Start (s)
 <p class="hyp"><b>Hypothesis.</b> Since QUIC identifies a connection by CID, someone could continue another client&rsquo;s connection from a different IP.</p>
 <div class="term"><span class="tt">tshark &mdash; QUIC Initial packets and their connection IDs</span><span class="p">$</span> tshark -r Chal.pcap -Y 'quic.long.packet_type == 0' -T fields \
     -e frame.number -e frame.time_relative -e ip.src -e quic.scid -e quic.dcid
+<span class="cm"># rows trimmed; Figure 7 shows all</span>
 123  2.000000  198.51.100.10  <span class="hl">2457ce19cb87e0eb</span>  eb25453903c6fdc4
 124  2.009435  203.0.113.100  <span class="hb">d9cb957fd807846c</span>  2457ce19cb87e0eb
 133  2.041834  <span class="hr">192.0.2.66</span>     <span class="hl">2457ce19cb87e0eb</span>  7f651c529e072b22
 167  2.552244  198.51.100.5   469cde6235063714  55a6045f4ab377f4</div>
-<div class="find"><b>Finding.</b> The attacker reuses the client&rsquo;s connection ID <code>2457&hellip;</code>, and its later packets 370&ndash;407 carry <code>d9cb&hellip;</code>, the ID the server gave to <code>.10</code>. The server answers them and never talks to <code>.10</code> again: <b>the connection was hijacked</b>. But a CID only says <i>which</i> connection a packet belongs to; to be accepted, a packet must also be encrypted with that session&rsquo;s keys. <b>So where did the attacker get the keys?</b></div>
-<p class="small">Packets 133, 135 and 136 from the attacker got no reply at all (a fake Initial, the original DCID <code>eb25&hellip;</code>, a malformed header). I read them as attempts made before the attacker had the keys &mdash; an interpretation, not a proven fact.</p>
+<div class="find"><b>Finding.</b> The attacker copies the client&rsquo;s connection ID <code>2457&hellip;</code> in frame 133, without success. Its later packets 370&ndash;407 are sent to <code>d9cb&hellip;</code>, the ID the server chose for its connection with <code>.10</code>. The server answers these and never talks to <code>.10</code> again: <b>the connection was hijacked</b>. But a CID only says <i>which</i> connection a packet belongs to; to be accepted, a packet after the handshake must also be encrypted with that session&rsquo;s keys [5]. <b>So where did the attacker get the keys?</b></div>
+<p class="small">Packets 133, 135 and 136 from the attacker got no reply at all (a fake Initial, the original DCID <code>eb25&hellip;</code>, a malformed header). I read them as attempts made before the attacker had the keys &mdash; an interpretation, not a proven fact. Frame 133 proves nothing about the keys. Initial packets are protected with keys that anyone can derive from the DCID (RFC 9001 &sect;5.2) [5]. tshark derives them too, but its authentication check fails, because the packet holds only zero bytes after the header.</p>
 
 <h2 class="num">The telemetry trigger and a JSON message dressed as QUIC</h2>
 <p class="hyp"><b>Hypothesis.</b> The keys appeared between the failed attempts (2.04 s) and their first use (4.82 s). Look only at that window.</p>
 <div class="term"><span class="tt">tshark &mdash; the only plain-text requests, and what the server sends next</span><span class="p">$</span> tshark -r Chal.pcap -Y 'frame.number==161 || frame.number==163'
 161  2.537654  <span class="hr">192.0.2.66</span> -&gt; 203.0.113.100   HTTP  <span class="ho">GET /telemetry HTTP/1.1</span>
-163  2.540768  203.0.113.100 -&gt; 192.0.2.66   HTTP  HTTP/1.1 200 OK  "Telemetry Triggered."
+163  2.540768  203.0.113.100 -&gt; 192.0.2.66   HTTP  HTTP/1.1 200 OK  (text/plain)
+     <span class="cm"># body: "Telemetry Triggered."</span>
 <span class="p">$</span> tshark -r Chal.pcap -Y 'frame.number==179' -T fields -e udp.payload | xxd -r -p
 {"type": "handshake_init", "seed": "<span class="hl">af717e2c...0c57175</span>", "salt": "telemetry", "info": "sslkeylog"}
 <span class="p">$</span> tshark -r Chal.pcap -Y 'frame.number==182' -T fields -e udp.payload | xxd -r -p
@@ -313,7 +348,7 @@ Host A          &lt;-&gt; Host B            Frames  Start (s)
   <path d="M168,76 v6 H628 v-6" fill="none" stroke="#222" stroke-width="1.3"/>
   <text x="398" y="98" class="bx mid">bytes 1&#8211;8 would be the destination connection ID &#8594; match no connection (no DCID shown)</text>
   <line x1="137" y1="72" x2="100" y2="108" stroke="#222" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <g class="mono" font-size="13">
+  <g class="mono" style="font-size:13px">
     <rect x="8" y="110" width="22" height="24" fill="#cfcfcf" stroke="#222"/><text x="19" y="127" text-anchor="middle">0</text>
     <rect x="32" y="110" width="22" height="24" fill="#ededed" stroke="#222"/><text x="43" y="127" text-anchor="middle">1</text>
     <rect x="56" y="110" width="22" height="24" fill="#fff" stroke="#222"/><text x="67" y="127" text-anchor="middle">1</text>
@@ -330,14 +365,14 @@ Host A          &lt;-&gt; Host B            Frames  Start (s)
 <figcaption>Why a JSON message looks like QUIC: the first character <code>{</code> happens to have the bit pattern of a QUIC short header.</figcaption>
 </figure>
 
-<div class="find"><b>Finding.</b> Anyone can trigger the telemetry: the request has no credentials. What follows has to be split into what the capture records and what I conclude from it.
+<div class="find"><b>Finding.</b> The server accepts this request from an outside host without credentials. What follows has to be split into what the capture records and what I conclude from it.
 <ul>
-<li><b>Recorded.</b> Eleven milliseconds after the reply, the admin host <code>.5</code> opens a QUIC session. The server then sends it plain JSON on the QUIC port: a 32-byte <b>seed</b> with <code>salt</code>/<code>info</code> (frame 179), then the <b>key log, encrypted, in two chunks</b> (182, 184). All of these packets are addressed to <code>.5</code>. The attacker sends nothing between frames 166 and 370, and no packet carries the key log to <code>192.0.2.66</code>. From frame 370 on, the attacker&rsquo;s packets decrypt with the session keys of client <code>.10</code> (&sect;3.5), so by then it held those keys.</li>
-<li><b>Inferred.</b> The attacker most likely <b>sniffed</b> the telemetry on its way to <code>.5</code>. This explains the trigger, the leak and the later use of the keys, but the capture holds no trace of the sniffing itself. Other routes, such as access to the admin host, cannot be excluded from this file alone.</li>
+<li><b>Recorded.</b> Eleven milliseconds after the reply, the admin host <code>.5</code> opens a QUIC session and sends its own <code>GET /telemetry</code> (frame 178). The server then sends it plain JSON on the QUIC port: a 32-byte <b>seed</b> with <code>salt</code>/<code>info</code> (frame 179), then the <b>key log, encrypted, in two chunks</b> (182, 184). Frames 180, 183 and 185 are exact copies. All of these packets are addressed to <code>.5</code>. The attacker sends nothing between frames 166 and 370, and no packet carries the key log to <code>192.0.2.66</code>. From frame 370 on, the attacker&rsquo;s packets decrypt with the session keys of client <code>.10</code> (&sect;3.5), so by then it held those keys.</li>
+<li><b>Inferred.</b> The attacker most likely <b>sniffed</b> the telemetry on its way to <code>.5</code>. This explains the trigger, the leak and the later use of the keys, but the capture holds no trace of the sniffing itself. Other routes, such as access to the admin host, cannot be excluded from this file alone. That the attacker&rsquo;s request made <code>.5</code> connect is also inferred, from the timing and from the reply &ldquo;Telemetry Triggered.&rdquo;</li>
 </ul></div>
 
 <h2 class="num">Recovering the key log</h2>
-<p class="hyp"><b>Hypothesis.</b> <code>seed</code>, <code>salt</code>, <code>info</code> are the inputs of HKDF [7]; a 12-byte nonce plus a 16-byte tag means AES-GCM. Both appear in the TLS 1.3 key schedule (RFC 8446 &sect;7.1, &sect;9.1) [6].</p>
+<p class="hyp"><b>Hypothesis.</b> <code>seed</code>, <code>salt</code>, <code>info</code> are the inputs of HKDF [7]; a 12-byte nonce plus a 16-byte tag suggests AES-GCM, and the tag check will confirm or reject it. TLS 1.3 uses both: HKDF in its key schedule (RFC 8446 &sect;7.1) and AES-GCM in its cipher suites (&sect;9.1) [6].</p>
 <figure class="f">
 <svg viewBox="0 0 760 186" role="img" aria-label="Key log recovery pipeline">
   <rect x="4" y="12" width="132" height="70" rx="7" fill="#ededed" stroke="#222" stroke-width="1.1"/>
@@ -366,7 +401,7 @@ Host A          &lt;-&gt; Host B            Frames  Start (s)
 </figure>
 
 <figure class="t">
-<figcaption>The JSON does not name the hash, key length or input encoding, so the script tries all six combinations; the GCM tag accepts exactly one.</figcaption>
+<figcaption>The JSON does not name the hash, key length or input encoding, so six combinations were checked; the GCM tag accepts exactly one. The script stops at that match; the other five were checked separately.</figcaption>
 <table>
 <thead><tr><th style="width:34%">HKDF input</th><th class="c">SHA-256, 16-byte key</th><th class="c">SHA-256, 32-byte key</th><th class="c">SHA-384, 32-byte key</th></tr></thead>
 <tbody>
@@ -375,7 +410,14 @@ Host A          &lt;-&gt; Host B            Frames  Start (s)
 </tbody>
 </table>
 </figure>
-<div class="find"><b>Finding.</b> The key log holds the secrets of two sessions. Their client randoms match the ClientHellos of frame 123 (client <code>.10</code>, the hijacked session) and frame 167 (admin host <code>.5</code>). Secrets are 48 bytes long, so both use <code>TLS_AES_256_GCM_SHA384</code>.</div>
+<div class="term"><span class="p">$</span> .venv/bin/python -I scripts/03_decrypt_telemetry_keylog.py keylog.txt   <span class="cm"># output translated</span>
+[OK] match: ikm=seed_hex_32B, hash=SHA256, key_len=32B
+SERVER_HANDSHAKE_TRAFFIC_SECRET  2500f732...  e421ab30...
+CLIENT_HANDSHAKE_TRAFFIC_SECRET  2500f732...  46ade76c...
+SERVER_TRAFFIC_SECRET_0          2500f732...  d27b5c13...
+CLIENT_TRAFFIC_SECRET_0          2500f732...  f6e20308...
+<span class="cm"># then the same four labels for client random 01676c11...</span></div>
+<div class="find"><b>Finding.</b> The key log holds the secrets of two sessions. Their client randoms match the ClientHellos of frame 123 (client <code>.10</code>, the hijacked session) and frame 167 (admin host <code>.5</code>). The secrets are 48 bytes long, which fits the cipher suite in both ServerHellos (frames 124 and 169): <code>TLS_AES_256_GCM_SHA384</code>.</div>
 
 <h2 class="num">Reading the hijacked connection</h2>
 <div class="term"><span class="tt">tshark with the recovered key log</span><span class="p">$</span> tshark -r Chal.pcap -o tls.keylog_file:keylog.txt -Y 'http3.headers.method' -T fields \
@@ -383,18 +425,26 @@ Host A          &lt;-&gt; Host B            Frames  Start (s)
 178  198.51.100.5   c55ae69d16917222  GET  /telemetry
 370  <span class="hr">192.0.2.66</span>     <span class="hb">d9cb957fd807846c</span>  GET  <span class="ho">/source</span>   <span class="cm"># -&gt; app.tar.gz</span>
 375  <span class="hr">192.0.2.66</span>     <span class="hb">d9cb957fd807846c</span>  GET  <span class="ho">/flag</span>     <span class="cm"># -&gt; token "gAAAAA..."</span></div>
-<div class="find"><b>Finding.</b> Both sessions decrypt. On the connection of client <code>.10</code> (CID <code>d9cb&hellip;</code>), the attacker downloads the <b>source archive</b> and the <b>encrypted flag</b>, then closes the connection (frame 407). tshark follows the connection across the IP change by its CID, exactly as the server did.</div>
+<div class="find"><b>Finding.</b> Both sessions decrypt. On the connection of client <code>.10</code> (CID <code>d9cb&hellip;</code>), the attacker downloads the <b>source archive</b> and the <b>encrypted flag</b>, then closes the connection (frame 407). tshark follows the connection across the IP change by its CID, as the server did.</div>
+<p class="small"><b>Why the server switched to the new address.</b> The decrypted packets also show the packet numbers. The last packet from <code>.10</code> has number 6 (frame 134), and the attacker continues with 7, 8, 9 and 10 (frames 370, 375, 381, 407). This matters because a QUIC endpoint changes the address it sends to only for the highest-numbered packet that does more than test a path (a &ldquo;non-probing&rdquo; packet, RFC 9000 &sect;9.3) [4]. A replayed copy of an old packet would not be enough.</p>
 
 <h2 class="num">The stolen archive and the encrypted flag</h2>
-<div class="term"><span class="tt">listing before unpacking; reading, never running</span><span class="p">$</span> tar tzvf 03_app.tar.gz
+<p class="hyp"><b>Hypothesis.</b> The attacker took <code>/source</code> before <code>/flag</code>, so the archive may hold the key for the token.</p>
+<div class="term"><span class="tt">listing before unpacking; reading, never running</span><span class="p">$</span> tshark -r Chal.pcap -o tls.keylog_file:keylog.txt -Y 'frame.number==373' \
+    -T fields -e http3.data | xxd -r -p &gt; evidence/03_app.tar.gz  <span class="cm"># frame 376 -&gt; token</span>
+<span class="p">$</span> tar tzvf evidence/03_app.tar.gz
 -rw-r--r--  0 0  0   94 Dec  7  2025 <span class="hl">.env</span>
 -rw-r--r--  0 0  0  554 Dec  7  2025 app.py            <span class="cm"># Flask "SecureNotes", debug=True</span>
 -rw-r--r--  0 0  0   35 Dec  7  2025 requirements.txt
 -rw-r--r--  0 0  0   95 Dec  7  2025 README.md
-<span class="p">$</span> cat .env
+<span class="p">$</span> mkdir -p evidence/03_app &amp;&amp; tar xzf evidence/03_app.tar.gz -C evidence/03_app
+<span class="p">$</span> cat evidence/03_app/.env
 <span class="hl">AES_FLAG_KEY=wEN64t...cFz7c=</span>      <span class="cm"># 32-byte key (redacted here)</span>
 DEBUG=True
-SECRET_KEY=dev_secret_123</div>
+SECRET_KEY=dev_secret_123
+<span class="p">$</span> env $(cat evidence/03_app/.env | xargs) \
+    .venv/bin/python -I scripts/03_decrypt_flag_token.py
+'qu1c_d4t4gr4m_pwn3d}' 20</div>
 
 <figure class="f">
 <svg viewBox="0 0 760 122" role="img" aria-label="Fernet token layout">
@@ -412,25 +462,27 @@ SECRET_KEY=dev_secret_123</div>
   <text x="380" y="92" class="bx mid">89 bytes = base64 &#8220;gAAAAABpNXDC&#8230;&#8221; (120 characters), the body of GET /flag</text>
   <text x="380" y="112" class="bx mid">key = AES_FLAG_KEY from the stolen .env (16 B signing key + 16 B AES-128-CBC key)</text>
 </svg>
-<figcaption>Anatomy of the <code>/flag</code> token: a Fernet token [8]. Its timestamp is 4 seconds after the archive&rsquo;s modification time (12:19:10), so both were built together.</figcaption>
+<figcaption>Anatomy of the <code>/flag</code> token: a Fernet token [8]. Its timestamp is 4 seconds after the archive&rsquo;s modification time (12:19:10), so both were probably built together.</figcaption>
 </figure>
 <div class="find"><b>Finding.</b> The key that protects the flag was shipped inside the source archive. Decrypting the token gives <code>qu1c_d4t4gr4m_pwn3d}</code> &mdash; but this is only the <b>end</b> of a flag.</div>
 
 <h2 class="num">A dead end, a systematic search, and the flag</h2>
 <p class="hyp"><b>Hypothesis.</b> The first half of the flag is hidden somewhere else in the capture. Instead of reading packets one by one, search every layer for <code>nite</code>.</p>
 <figure class="t">
-<figcaption>Elimination table: nothing else is hidden in the capture.</figcaption>
+<figcaption>Elimination table: where the text <code>nite</code> was searched, and what was found.</figcaption>
 <table>
-<thead><tr><th style="width:28%">Layer</th><th style="width:36%">Searched for</th><th>Result</th></tr></thead>
+<thead><tr><th style="width:31%">Layer</th><th style="width:33%">Searched for</th><th>Result</th></tr></thead>
 <tbody>
-<tr><td>Raw packet bytes</td><td><code>nite</code> as text and as hex <code>6e697465</code></td><td>only <code>O=NiteCTF</code> in the server certificate</td></tr>
-<tr><td>Decrypted QUIC, all frame types</td><td>hex dumps joined into one line</td><td>nothing</td></tr>
+<tr><td>Raw packet bytes</td><td><code>nite</code> as text and as hex <code>6e697465</code></td><td>nothing</td></tr>
+<tr><td>Decrypted QUIC, all frame types</td><td>the same, on joined hex dumps</td><td><code>O=NiteCTF</code> (server certificate)</td></tr>
 <tr><td>Extracted files</td><td><code>grep -ri nite</code></td><td>nothing</td></tr>
-<tr><td>Plain HTTP</td><td><code>GET /health</code>, <code>Host: internal-status</code></td><td>never answered</td></tr>
+<tr><td>Plain HTTP</td><td>replies to <code>GET /health</code></td><td>none</td></tr>
+<tr><td>Packet 133</td><td>&mdash;</td><td>only zero bytes after the header</td></tr>
+<tr><td>Packets 135, 136</td><td>&mdash;</td><td>not decrypted, content unknown</td></tr>
 </tbody>
 </table>
 </figure>
-<p>I then read the official writeup [3] for one thing only: how the flag is assembled. The first half is not hidden data &mdash; it is the <b>answer to the statement&rsquo;s first question</b>, built from values I had already found in &sect;3.2.</p>
+<p>At this point I used the official writeup [3], for one thing only: how the flag is assembled. The AI assistant read it and told me that the first half is not hidden data but the <b>answer to the statement&rsquo;s first question</b>. I then put it together from values I had already found in &sect;3.2.</p>
 <figure class="f">
 <svg viewBox="0 0 760 134" role="img" aria-label="Structure of the flag">
   <path d="M95,32 v-6 H453 v6" fill="none" stroke="#555" stroke-width="1.2"/>
@@ -440,7 +492,7 @@ SECRET_KEY=dev_secret_123</div>
   <rect x="95.2" y="40" width="132.4" height="31" rx="3" fill="#ffffff"/>
   <rect x="240.9" y="40" width="211.9" height="31" rx="3" fill="#ffffff"/>
   <rect x="466" y="40" width="251.6" height="31" rx="3" fill="#ffffff"/>
-  <g class="mono" font-size="22">
+  <g class="mono" style="font-size:22px">
     <text x="29" y="63" textLength="66.2" lengthAdjust="spacingAndGlyphs">nite{</text>
     <text x="95.2" y="63" textLength="132.4" lengthAdjust="spacingAndGlyphs" fill="#222">192.0.2.66</text>
     <text x="227.6" y="63" textLength="13.3" lengthAdjust="spacingAndGlyphs">_</text>
@@ -461,21 +513,39 @@ SECRET_KEY=dev_secret_123</div>
 
 <h2 class="num">Mistakes I made, and what they taught</h2>
 <figure class="t">
-<figcaption>Wrong turns during the investigation (details in the logbook).</figcaption>
+<figcaption>Wrong turns during the investigation and the writing (details in the logbook).</figcaption>
 <table>
 <thead><tr><th style="width:46%">Wrong assumption or action</th><th>Correction</th></tr></thead>
 <tbody>
-<tr><td>The server certificate&rsquo;s private key is needed (as in ssleepy)</td><td>TLS 1.3 only uses (EC)DHE: the <i>session</i> secrets are needed</td></tr>
+<tr><td>The server certificate&rsquo;s private key is needed (as in ssleepy)</td><td>The key exchange is ephemeral, so the <i>session</i> secrets are needed</td></tr>
 <tr><td>A ready-made key log exists somewhere on disk</td><td>It has to be rebuilt from data inside the capture</td></tr>
 <tr><td>The 1.1.1.1 traffic is DNS exfiltration (an AI suggestion)</td><td>It is HTTP on port 80: decoy noise</td></tr>
-<tr><td>Trusted a <code>strings</code> scan because the command ran</td><td>One field printed an odd number of hex digits and shifted every byte; now outputs are checked against known strings</td></tr>
+<tr><td>Trusted a <code>strings</code> scan because the command ran (the AI assistant wrote it and checked only that it ran)</td><td>One field printed an odd number of hex digits and shifted every byte; now outputs are checked against known strings</td></tr>
 <tr><td>Unpacked the stolen archive before listing it</td><td>List first, unpack into an empty folder, never execute</td></tr>
+<tr><td>Provisional report: the attacker &ldquo;must have sniffed&rdquo; the telemetry</td><td>The capture does not show this. After the lecturer&rsquo;s feedback it is marked as an inference</td></tr>
+<tr><td>Provisional report: <code>disable_active_migration</code> as the fix for migration</td><td>It is not enough (RFC 9000 &sect;9), as a check with the AI assistant showed; see Section 5</td></tr>
 </tbody>
 </table>
 </figure>
 
 <!-- =================================================================== 4 RESULTS -->
-<h1 class="num newpage">Results</h1>
+<h1 class="num">Results</h1>
+<p>Table 6 shows what each secret opens. Figure 6 puts the whole incident in order.</p>
+<figure class="t">
+<figcaption>What an observer can read, and what each recovered secret adds.</figcaption>
+<table>
+<thead><tr><th style="width:34%">Data</th><th class="c">Nothing decrypted</th><th class="c">+ recovered key log</th><th class="c">+ <code>.env</code> in <code>/source</code></th></tr></thead>
+<tbody>
+<tr><td>Connection IDs, IPs, timing</td><td class="c">&#10003;</td><td class="c">&#10003;</td><td class="c">&#10003;</td></tr>
+<tr><td>Telemetry seed, salt, info</td><td class="c">&#10003;</td><td class="c">&#10003;</td><td class="c">&#10003;</td></tr>
+<tr><td>Key log (8 lines)</td><td class="c">ciphertext, key derivable</td><td class="c">&#10003;</td><td class="c">&#10003;</td></tr>
+<tr><td>HTTP/3 requests and bodies</td><td class="c">&#10007;</td><td class="c">&#10003;</td><td class="c">&#10003;</td></tr>
+<tr><td>Flag</td><td class="c">&#10007;</td><td class="c">&#10007; (Fernet token)</td><td class="c">&#10003;</td></tr>
+</tbody>
+</table>
+</figure>
+<p class="small"><b>Flag:</b> <code>nite{192.0.2.66_2457ce19cb87e0eb_qu1c_d4t4gr4m_pwn3d}</code>, verified against the official solution. Effort for the solution alone: three working sessions (8&ndash;10 December 2026), recorded in the logbook.</p>
+
 <figure class="f">
 <svg viewBox="0 0 760 598" role="img" aria-label="Sequence diagram of the incident">
   <!-- lanes -->
@@ -503,7 +573,7 @@ SECRET_KEY=dev_secret_123</div>
   <line x1="152" y1="88" x2="338" y2="88" stroke="#222" stroke-width="1.8" marker-start="url(#ah-blue)" marker-end="url(#ah-blue)"/>
   <text x="245" y="81" class="bx mid">QUIC handshake</text>
   <text x="245" y="103" class="sm mid" fill="#555">CIDs 2457&#8230; / d9cb&#8230;</text>
-  <text x="158" y="160" class="tag">silent after 2.055 s</text>
+  <text x="158" y="160" class="tag">no QUIC packet after 2.056 s</text>
   <!-- 2 probes -->
   <line x1="528" y1="135" x2="342" y2="135" stroke="#222" stroke-width="1.6" marker-end="url(#ah-red)"/>
   <text x="435" y="128" class="bx mid">probes 133, 135, 136</text>
@@ -515,7 +585,7 @@ SECRET_KEY=dev_secret_123</div>
   <text x="435" y="216" class="sm mid" fill="#555">&#8220;Telemetry Triggered.&#8221;</text>
   <!-- 4 admin connects -->
   <line x1="688" y1="272" x2="342" y2="272" stroke="#222" stroke-width="1.8" marker-end="url(#ah-green)"/>
-  <text x="610" y="265" class="bx mid">GET /telemetry (QUIC)</text>
+  <text x="610" y="265" class="bx mid">QUIC session, GET /telemetry</text>
   <!-- 5 leak -->
   <line x1="342" y1="314" x2="686" y2="314" stroke="#222" stroke-width="3" marker-end="url(#ah-orange)"/>
   <text x="435" y="306" class="bx b mid" fill="#222">seed + encrypted key log</text>
@@ -542,37 +612,23 @@ SECRET_KEY=dev_secret_123</div>
   <text x="564" y="502" class="sm" fill="#222">hijacked connection</text>
   <text x="564" y="518" class="sm" fill="#222">(DCID d9cb&#8230;)</text>
 </svg>
-<figcaption>The incident as a sequence diagram. Every arrow is recorded in the capture. The dashed circle and the dashed box are inferred: the server sent the key log to <code>.5</code>, and the capture does not show how the attacker obtained it.</figcaption>
+<figcaption>The incident as a sequence diagram. Every arrow is recorded in the capture. The dashed circle and the dashed box are inferred: the server sent the key log to <code>.5</code>, and the capture does not show how the attacker obtained it. That the attacker&rsquo;s request made <code>.5</code> connect is also inferred.</figcaption>
 </figure>
-
-<figure class="t">
-<figcaption>What an observer can read, and what each recovered secret adds.</figcaption>
-<table>
-<thead><tr><th style="width:34%">Data</th><th class="c">Passive observer</th><th class="c">+ recovered key log</th><th class="c">+ stolen <code>.env</code></th></tr></thead>
-<tbody>
-<tr><td>Connection IDs, IPs, timing</td><td class="c">&#10003;</td><td class="c">&#10003;</td><td class="c">&#10003;</td></tr>
-<tr><td>Telemetry seed, salt, info</td><td class="c">&#10003;</td><td class="c">&#10003;</td><td class="c">&#10003;</td></tr>
-<tr><td>Key log (8 lines)</td><td class="c">ciphertext, key derivable</td><td class="c">&#10003;</td><td class="c">&#10003;</td></tr>
-<tr><td>HTTP/3 requests and bodies</td><td class="c">&#10007;</td><td class="c">&#10003;</td><td class="c">&#10003;</td></tr>
-<tr><td>Flag</td><td class="c">&#10007;</td><td class="c">&#10007; (Fernet token)</td><td class="c">&#10003;</td></tr>
-</tbody>
-</table>
-</figure>
-<p class="small"><b>Flag:</b> <code>nite{192.0.2.66_2457ce19cb87e0eb_qu1c_d4t4gr4m_pwn3d}</code>, verified against the official solution. Effort: three working sessions (8&ndash;10 December 2026), logged hour by hour.</p>
 
 <!-- =================================================================== 5 ANALYSIS -->
 <h1 class="num">Technical and defensive analysis</h1>
 <p>The reconstructed attack passes through six links. The fixes below follow from the analysis and the specifications. I have not tested them against this attack, so I do not claim that any single one would have stopped it.</p>
+<p><b>Conditions and risk.</b> The reconstructed attack relied on four conditions at the same time: the telemetry endpoint could be reached from outside; the attacker could obtain the key log sent to <code>.5</code>; the exported key log covered a session that was still open; and the server accepted that session from a new address. On a real server the same export would expose every session in the log, including passwords and tokens, and would let the attacker act as a user who is still connected.</p>
 <figure class="t">
-<figcaption>Six weak links: what went wrong, a proposed fix (not tested), and how to see it on the wire without any key.</figcaption>
+<figcaption>Six weak links: what went wrong, a proposed fix (not tested), and how to see it without any key.</figcaption>
 <table>
-<thead><tr><th style="width:16%">Link</th><th style="width:29%">What went wrong</th><th style="width:29%">Fix</th><th>Visible without keys</th></tr></thead>
+<thead><tr><th style="width:16%">Link</th><th style="width:27%">What went wrong</th><th style="width:33%">Fix</th><th>Visible without keys</th></tr></thead>
 <tbody>
-<tr><td><span class="chip c-red">1 trigger</span></td><td>Unauthenticated <code>/telemetry</code>; <code>Host: localhost</code> trusted</td><td>Authenticate; bind debug endpoints to an internal interface</td><td>External request to <code>/telemetry</code> with <code>Host: localhost</code></td></tr>
+<tr><td><span class="chip c-red">1 trigger</span></td><td>Unauthenticated <code>/telemetry</code>; outside request with <code>Host: localhost</code> accepted</td><td>Authenticate; bind debug endpoints to an internal interface</td><td>External request to <code>/telemetry</code> with <code>Host: localhost</code></td></tr>
 <tr><td><span class="chip c-orange">2 export</span></td><td>Live TLS key log exported</td><td>Never enable key logging in production</td><td>&mdash;</td></tr>
 <tr><td><span class="chip c-orange">3 &ldquo;encryption&rdquo;</span></td><td>AES key derived from a seed sent next to the ciphertext</td><td>Encrypt to the collector&rsquo;s <i>public</i> key</td><td>UDP payload containing <code>seed</code>, <code>sslkeylog</code></td></tr>
 <tr><td><span class="chip c-orange">4 channel</span></td><td>Plain UDP to the monitoring host; anyone on the path can read it</td><td>Authenticated, encrypted channel; isolate the segment</td><td>Non-QUIC JSON on the QUIC port</td></tr>
-<tr><td><span class="chip c-blue">5 migration</span></td><td>Packets with valid keys from a new IP are accepted</td><td>If migration is not needed, configure the server to <i>drop</i> packets from a new address; <code>disable_active_migration</code> alone is not enough (see below)</td><td>Same CID from two source IPs</td></tr>
+<tr><td><span class="chip c-blue">5 migration</span></td><td>Packets with valid keys from a new IP are accepted</td><td>If migration is not needed, make the server <i>drop</i> packets from a new address; <code>disable_active_migration</code> alone is not enough</td><td>Same CID from two source IPs</td></tr>
 <tr><td><span class="chip c-purple">6 secrets</span></td><td><code>.env</code> shipped with the source; <code>DEBUG=True</code>; weak <code>SECRET_KEY</code></td><td>Keep secrets out of artifacts; separate key store</td><td>&mdash;</td></tr>
 </tbody>
 </table>
@@ -580,12 +636,12 @@ SECRET_KEY=dev_secret_123</div>
 <p><b>Why <code>disable_active_migration</code> is not enough.</b> This transport parameter only asks the <i>peer</i> not to migrate, and an attacker can ignore it. RFC 9000 &sect;9 then leaves the server two choices: drop the packets that arrive from the new address, or validate the new path and allow the migration [4]. A server that takes the second choice still accepts the attacker, who holds the session keys and can answer the path validation. Dropping has a cost too: it also cuts off honest clients whose address changes behind a NAT.</p>
 
 <figure class="t">
-<figcaption>Forward secrecy protects against a stolen <i>long-term</i> key, not against leaked <i>session</i> secrets.</figcaption>
+<figcaption>Forward secrecy protects against a stolen <i>long-term</i> key, not against leaked <i>session</i> secrets. A stolen long-term key can still be used to impersonate the server.</figcaption>
 <table>
 <thead><tr><th style="width:26%">Leaked secret</th><th>TLS 1.2 + RSA key exchange<br><span style="font-weight:normal">(ssleepy, baseline)</span></th><th>TLS 1.3 / QUIC, (EC)DHE<br><span style="font-weight:normal">(Quick Mistake)</span></th></tr></thead>
 <tbody>
-<tr><td>Server&rsquo;s long-term private key</td><td>every recorded session decrypts [10]</td><td>nothing decrypts (forward secrecy)</td></tr>
-<tr><td>Per-session secrets (key log)</td><td>that session decrypts</td><td>that session decrypts <b>and</b>, while open, can be hijacked</td></tr>
+<tr><td>Server&rsquo;s long-term private key</td><td>every recorded session decrypts [10]</td><td>no recorded session decrypts (forward secrecy)</td></tr>
+<tr><td>Per-session secrets (key log)</td><td>that session decrypts</td><td>that session decrypts; with QUIC, an attacker can also continue it from a new address while it is open</td></tr>
 </tbody>
 </table>
 </figure>
@@ -595,124 +651,185 @@ SECRET_KEY=dev_secret_123</div>
   <ul class="small">
     <li>Debug options (key logging, <code>DEBUG=True</code>) left on in production.</li>
     <li>Secret files packaged together with source code.</li>
-    <li>&ldquo;Encryption&rdquo; whose key material is public &mdash; Kerckhoffs&rsquo; principle in reverse.</li>
+    <li>&ldquo;Encryption&rdquo; whose key can be computed from data sent in clear. The method may be public, but the key must stay secret (Kerckhoffs&rsquo;s principle).</li>
   </ul></div>
   <div><h4>Where it is simplified</h4>
   <ul class="small">
-    <li>The capture is crafted (IP ID 1, window 8192, checksum <code>0xcafe</code>: typical of Scapy).</li>
-    <li>No <code>PATH_CHALLENGE</code> appears. It would not have helped: it proves reachability, and the attacker holds the keys to answer it.</li>
-    <li>The real client stops talking right after its handshake.</li>
+    <li>The capture looks crafted: all 675 packets have IP ID 1 and every TCP window is 8192, which are the defaults of Scapy [12], and frame 136 has the UDP checksum <code>0xcafe</code>.</li>
+    <li>No <code>PATH_CHALLENGE</code> appears, although RFC 9000 &sect;9.3 requires the server to validate the new address [4]. It would not have stopped this attacker, who holds the keys and receives the server&rsquo;s replies (frame 381 acknowledges one). It would stop someone who only forges the source address.</li>
+    <li>The real client sends its last QUIC packet only 42 ms after its first.</li>
   </ul></div>
 </div>
-<p class="small">Note: the official writeup calls <code>2457ce19cb87e0eb</code> the &ldquo;attacker SCID&rdquo;; the capture shows it is the CID chosen by client <code>.10</code> and reused by the attacker.</p>
+<p class="small">Note: the official writeup calls <code>2457ce19cb87e0eb</code> the &ldquo;attacker SCID&rdquo; in one place and the legitimate client&rsquo;s SCID in another. The capture confirms the second: client <code>.10</code> chose it and the attacker copied it.</p>
 
 <!-- =================================================================== 6 CUSTOMIZATION -->
 <h1 class="num">Customization and extension</h1>
 <p>The customization stays with this challenge and adds two tools: a solver that anyone can re-run, and a detector that a defender could run without any key.</p>
+<p><b>Who did what.</b> The rules use signs from my investigation; I found the reused connection ID myself, after a hint to compare the IDs. Claude, the AI assistant in this report, suggested building a detection script from such signs. Claude wrote the program frame and the outer loop of rule 1. Another AI assistant, which had no access to the answer key, wrote the rest of the rule code after hints from Claude. I reviewed the code and understand how it works.</p>
+<p><b>Change of plan.</b> Between 16 and 24 December I planned to use another challenge, Google CTF 2023 &ldquo;myTLS&rdquo;, as the main one. After the lecturer&rsquo;s feedback I returned to Quick Mistake and tested the detection signs of Table 7, because the claim &ldquo;visible without keys&rdquo; needs an experiment.</p>
+
+<h2 class="num">One-command solver</h2>
+<p><code>scripts/03_solve.py</code>, written by the AI assistant from the two earlier scripts, goes from <code>Chal.pcap</code> to the flag. It reads the seed, the key log chunks, the connection ID, the archive and the token from the capture; none of them is written into the script. Only the flag layout <code>nite{IP_CID_token}</code> comes from the writeup [3]. On 30 December the assistant also ran it from the unpacked ZIP file and got the same flag.</p>
+<div class="term"><span class="p">$</span> .venv/bin/python -I scripts/03_solve.py --expect evidence/03_flag.txt   <span class="cm"># output translated</span>
+[1] telemetry: seed af717e2c..., 2 key log chunks
+[2] key log: 8 lines (seed as hex, HKDF-SHA256, 32-byte key)
+[3] CID 2457ce19cb87e0eb of 198.51.100.10 reused by 192.0.2.66
+[4] reply in frame 373: GET /source -> 754 bytes;  in 376: GET /flag -> 120 bytes
+[5] Fernet token -> qu1c_d4t4gr4m_pwn3d}
+<span class="hl">FLAG: nite{192.0.2.66_2457ce19cb87e0eb_qu1c_d4t4gr4m_pwn3d}</span>   <span class="cm"># matches evidence/03_flag.txt</span></div>
+
+<h2 class="num">Detection rules and test method</h2>
+<p><code>detection/detect.py</code> reads a capture through tshark and applies three rules:</p>
+<ol>
+<li><b>Readable JSON on the QUIC port</b>: a UDP payload on port 4433 parses as a JSON object or list.</li>
+<li><b>One connection ID, two IP addresses</b>: a CID first used by one client address is later sent from another.</li>
+<li><b>External telemetry call</b>: an HTTP request for <code>/telemetry</code> comes from outside <code>198.51.100.0/24</code>.</li>
+</ol>
+<p>On <code>Chal.pcap</code> itself the rules flag the packets described in Section 3: 179, 180 and 182&ndash;185 (rule 1); 133, 370, 375, 381 and 407 (rule 2); 161 (rule 3). That only shows that they fit the capture they were written from.</p>
+<p><b>Partly blind test.</b> The AI assistant generated six simulated captures in random order, with an answer key: clean traffic, the attack, variants of it, and a legitimate network change. The SHA-256 of the key was committed on 24 December (commit <code>4370d21</code> in the public repository), before the rules existed. The other AI assistant finished the code of the rules on 30 December without access to the key, and the rules were not changed after the run. Two comments in <code>detect.py</code> still say that I write the rules myself. They date from 24 December and are no longer true; I left the file unchanged so that its hash matches the stored run. I did not write down predictions beforehand. The test is only partly blind, because Claude made the key and also gave hints on the rules (Section 6.3).</p>
+
+<h2 class="num">Results</h2>
 <figure class="t">
-<figcaption>Customizations and their status on 24 December 2026.</figcaption>
+<figcaption>First and only run of the partly blind test (30 December 2026; full output in <code>evidence/04_detection_blind_run.txt</code>). &#10003; = correct alert, &#8211; = correctly silent. The small numbers are the frames that raised the alerts.</figcaption>
 <table>
-<thead><tr><th style="width:36%">Customization</th><th style="width:18%">Shows</th><th>Status</th></tr></thead>
+<thead><tr><th style="width:8%">File</th><th style="width:41%">Content (revealed after the run)</th><th class="c">Rule 1<br>JSON</th><th class="c">Rule 2<br>CID</th><th class="c">Rule 3<br>telemetry</th></tr></thead>
 <tbody>
-<tr><td>One-command solver <code>scripts/03_solve.py</code>: <code>Chal.pcap</code> &#8594; key log &#8594; HTTP/3 &#8594; flag</td><td>reproducibility</td><td>done: reads the seed, keys, token and connection ID from the capture; its output matches the stored flag</td></tr>
-<tr><td>Detection script <code>detection/detect.py</code>: three rules from the &ldquo;visible without keys&rdquo; column of Table 7</td><td>defence</td><td>in progress: test captures and program frame are ready, the rules are not written, no results yet</td></tr>
+<tr><td>t1</td><td>clean: new port behind a NAT, JSON metrics on UDP 5140, internal <code>/telemetry</code> call</td><td class="c">&#8211;</td><td class="c">&#8211;</td><td class="c">&#8211;</td></tr>
+<tr><td>t2</td><td>attack variant: key log sent over UDP 5140, hijack with a <i>new</i> CID</td><td class="c"><b>missed</b></td><td class="c"><b>missed</b></td><td class="c">&#10003;<br><span class="fr">69</span></td></tr>
+<tr><td>t3</td><td>legitimate: the client&rsquo;s IP changes, the CID stays</td><td class="c">&#8211;</td><td class="c"><b>false alarm</b><br><span class="fr">9 alerts, first: 111</span></td><td class="c">&#8211;</td></tr>
+<tr><td>t4</td><td>clean: ordinary traffic</td><td class="c">&#8211;</td><td class="c">&#8211;</td><td class="c">&#8211;</td></tr>
+<tr><td>t5</td><td>attack: same chain as <code>Chal.pcap</code></td><td class="c">&#10003;<br><span class="fr">95&ndash;97</span></td><td class="c">&#10003;<br><span class="fr">130, 132, 134, 137, 140</span></td><td class="c">&#10003;<br><span class="fr">59</span></td></tr>
+<tr><td>t6</td><td>attack variant: JSON list with renamed fields, <code>POST /telemetry?full=1</code>, hijack from a second IP</td><td class="c">&#10003;<br><span class="fr">90&ndash;92</span></td><td class="c">&#10003;<br><span class="fr">141, 143, 146, 147, 150</span></td><td class="c">&#10003;<br><span class="fr">70</span></td></tr>
 </tbody>
 </table>
 </figure>
-<p><b>Detection rules.</b> (1) Readable JSON on the QUIC port; (2) one connection ID used from two IP addresses; (3) <code>/telemetry</code> requested from outside the internal network.</p>
-<p><b>Blind test.</b> Six simulated captures contain clean traffic, the attack, variants of the attack and a legitimate network change. An AI assistant generated them, together with the answer key and the program frame. I write the three rules myself, without seeing the key. The SHA-256 of the key was published in <code>detection/README.md</code> before any rule was written, and I will record my predictions there before the first run. The final report will show, for each rule, what it caught, what it missed, what it flagged wrongly, and why. The captures are simulated and few, so they can show <i>where</i> a rule fails, not how often it would fail on a real network.</p>
-<figure class="f">
-<svg viewBox="0 0 760 162" role="img" aria-label="Schedule until the final deadline">
-  <g stroke="#e3e3e3"><line x1="250" y1="24" x2="250" y2="148"/><line x1="300" y1="24" x2="300" y2="148"/><line x1="350" y1="24" x2="350" y2="148"/><line x1="400" y1="24" x2="400" y2="148"/><line x1="450" y1="24" x2="450" y2="148"/><line x1="500" y1="24" x2="500" y2="148"/><line x1="550" y1="24" x2="550" y2="148"/><line x1="600" y1="24" x2="600" y2="148"/><line x1="650" y1="24" x2="650" y2="148"/><line x1="700" y1="24" x2="700" y2="148"/></g>
-  <g class="sm mid" fill="#555"><text x="230" y="17" text-anchor="middle">Dec</text><text x="275" y="17" text-anchor="middle">24</text><text x="325" y="17" text-anchor="middle">25</text><text x="375" y="17" text-anchor="middle">26</text><text x="425" y="17" text-anchor="middle">27</text><text x="475" y="17" text-anchor="middle">28</text><text x="525" y="17" text-anchor="middle">29</text><text x="575" y="17" text-anchor="middle">30</text><text x="625" y="17" text-anchor="middle">31</text><text x="675" y="17" text-anchor="middle">1 Jan</text><text x="725" y="17" text-anchor="middle">2 Jan</text></g>
-  <text x="8" y="45" class="bx">one-command solver (done)</text>
-  <rect x="252" y="30" width="46" height="20" rx="4" fill="#ededed" stroke="#222"/>
-  <text x="8" y="75" class="bx">detection rules and predictions</text>
-  <rect x="302" y="60" width="96" height="20" rx="4" fill="#ffffff" stroke="#222"/>
-  <text x="8" y="105" class="bx">blind run and results table</text>
-  <rect x="402" y="90" width="46" height="20" rx="4" fill="#ffffff" stroke="#222"/>
-  <text x="8" y="135" class="bx">rewriting, screenshots, corrections</text>
-  <rect x="452" y="120" width="246" height="20" rx="4" fill="#ffffff" stroke="#222"/>
-  <line x1="750" y1="24" x2="750" y2="148" stroke="#222" stroke-width="1.6" stroke-dasharray="5 3"/>
-  <text x="748" y="160" class="sm end" fill="#222">final deadline</text>
-</svg>
-<figcaption>Schedule until the final submission. 2 January is kept in reserve.</figcaption>
+<p><b>Why rule 1 missed t2.</b> The rule looks at one port. The same leak on UDP 5140 (frames 93&ndash;95) is never examined. Checking every port would find it, but would also report the harmless JSON metrics in t1 unless the content is judged as well.</p>
+<p><b>Why rule 2 missed t2.</b> A QUIC endpoint can hand out spare connection IDs in encrypted frames (<code>NEW_CONNECTION_ID</code>, RFC 9000 &sect;5.1.1) [4]. An attacker who holds the session keys can read them and switch to a new one, so no CID is seen from two addresses. An observer without keys cannot link the two halves of the connection. This is a limit of the idea, not a coding error.</p>
+<p><b>Why rule 2 raised a false alarm on t3.</b> A NAT (network address translation) device can give a client a new IP address without the client knowing, and the client then keeps its CID; RFC 9000 &sect;9 describes this case [4]. For rule 2 this looks the same as frames 370&ndash;407 of <code>Chal.pcap</code>: a known CID from a new address. Rule 2 therefore detects a <i>change of address</i>, not an attack.</p>
+<p><b>Why rule 3 found all three attacks.</b> The trigger is plain HTTP, and all three simulated attacks begin with it. The path <code>/telemetry</code> and the internal address range are written into the rule, and all three attacks keep them. The rule would fail if the path had another name, if the request used HTTPS, or if it came from an internal host. None of these cases is in the test set.</p>
+
+<figure class="t">
+<figcaption>Combining the rules, computed from Table 9 after the answers were known.</figcaption>
+<table>
+<thead><tr><th style="width:40%">Alert when&hellip;</th><th class="c">Attacks flagged (of 3)</th><th class="c">False alarms (of 3 harmless files)</th></tr></thead>
+<tbody>
+<tr><td>any rule fires</td><td class="c">3</td><td class="c">1 (t3)</td></tr>
+<tr><td>at least two rules fire</td><td class="c">2 (t2 missed)</td><td class="c">0</td></tr>
+<tr><td>rule 1 or rule 3 fires</td><td class="c">3</td><td class="c">0</td></tr>
+<tr><td>rule 3 fires, others ignored</td><td class="c">3</td><td class="c">0</td></tr>
+</tbody>
+</table>
 </figure>
-<p><b>Future work.</b> Two ideas from the first draft are outside the scope of this project now: a local lab that compares a leaked long-term key under TLS&nbsp;1.2 with RSA key exchange against TLS&nbsp;1.3 with and without an exported key log, and SwampCTF 2019 &ldquo;Brainwallet&rdquo; as an example of weak Diffie&ndash;Hellman parameters.</p>
+<p>Rule 3 alone looks perfect here, but only because every simulated attack starts with the same plain HTTP request. This test therefore does not show that rules 1 and 2 catch an attack that rule 3 misses. They look at later steps, so they may still help if the trigger is hidden; this was not tested. A reasonable use is to treat rules 1 and 3 as alerts, and rule 2 as supporting evidence that matters when another rule has fired shortly before.</p>
+<p><b>Limits of the test.</b> The captures are simulated and there are only six, so they show <i>where</i> a rule fails, not how often it would fail on a real network. The same AI assistant designed the captures and the answer key, gave hints on the rules, and ran and scored the test. One hint asked what happens if the attacker renames the JSON fields, and t6 contains exactly that, so the success of rule 1 on t6 was not fully blind. The answer key was stored on my own computer. I did not open it before the run, but others cannot check that: the hash only proves that the key was not changed.</p>
+
+<p><b>Future work.</b> Test the fixes of Table 7 on a local QUIC server, and test the rules on real traffic. Two ideas from the provisional version also remain open: a local lab that compares a leaked long-term key under TLS&nbsp;1.2 with RSA key exchange against TLS&nbsp;1.3 with and without an exported key log, and SwampCTF 2019 &ldquo;Brainwallet&rdquo; as an example of weak Diffie&ndash;Hellman parameters.</p>
 
 <!-- =================================================================== 7 EVALUATION -->
 <h1 class="num">Evaluation and lessons learned</h1>
 <figure class="t">
-<figcaption>How each step was found. Hint levels: 1 = where to look, 2 = which tool or source.</figcaption>
+<figcaption>How each step was found. Hint 1 = where to look, 2 = tool or source, 3 = the exact command.</figcaption>
 <table>
-<thead><tr><th style="width:36%">Step</th><th class="c">Myself</th><th class="c">Hint 1</th><th class="c">Hint 2</th><th class="c">Other AI</th><th class="c">Writeup</th></tr></thead>
+<thead><tr><th style="width:34%">Step</th><th class="c">Myself</th><th class="c">Hint 1</th><th class="c">Hint 2</th><th class="c">Hint 3</th><th class="c">Other AI</th><th class="c">Writeup</th></tr></thead>
 <tbody>
-<tr><td>3.1 Triage</td><td class="c dot">&#9679;</td><td></td><td></td><td></td><td></td></tr>
-<tr><td>3.2 Connection ID reuse</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td><td></td></tr>
-<tr><td>3.3 Telemetry and the JSON leak</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td><td></td></tr>
-<tr><td>3.4 Key log recovery</td><td></td><td></td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td></tr>
-<tr><td>3.5 Reading the hijacked connection</td><td class="c dot">&#9679;</td><td></td><td></td><td></td><td></td></tr>
-<tr><td>3.6 Archive, <code>.env</code>, Fernet token</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td><td></td></tr>
-<tr><td>3.7 Flag assembly</td><td class="c dot">&#9679;</td><td></td><td></td><td></td><td class="c dot">&#9679;</td></tr>
+<tr><td>3.1 Triage</td><td class="c dot">&#9679;</td><td></td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td></tr>
+<tr><td>3.2 Connection ID reuse</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>3.3 Telemetry and the JSON leak</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td></tr>
+<tr><td>3.4 Key log recovery</td><td></td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td class="c dot">&#9679;</td><td></td></tr>
+<tr><td>3.5 Reading the hijacked connection</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td><td></td></tr>
+<tr><td>3.6 Archive, <code>.env</code>, Fernet token</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td></tr>
+<tr><td>3.7 Search and flag assembly</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td class="c dot">&#9679;</td></tr>
+<tr><td>6.2 Detection rules (signs: myself; code: other AI)</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td class="c dot">&#9679;</td><td></td></tr>
 </tbody>
 </table>
 </figure>
 <div class="two">
   <div><h4>Strengths</h4>
   <ul class="small">
-    <li>Every step has a command that can be re-run and a stored artifact.</li>
+    <li>The main steps can be re-run with the given commands, and their results are stored in <code>evidence/</code>.</li>
     <li>Goes beyond the writeup: why keys are needed and not just CIDs, the failed probes, path validation, the crafted capture.</li>
-    <li>An exhaustive search proved nothing was hidden before the writeup was opened.</li>
+    <li>A systematic search for <code>nite</code> was finished before the writeup was used.</li>
+    <li>The detection signs were tested in a partly blind test, and the failures are reported and explained.</li>
   </ul></div>
   <div><h4>Limitations</h4>
   <ul class="small">
-    <li>Not solved fully alone: hints, a second AI for the key-log code, the writeup for the flag format.</li>
+    <li>Not solved fully alone: AI hints at every step, AI help for the key-log code, rule code written by another AI assistant, and the writeup for the flag format. Objective (1) was therefore only partly met.</li>
     <li>How the attacker obtained the key log is inferred, not recorded (&sect;3.3).</li>
-    <li>The proposed fixes are not tested, and the detection script has no results yet.</li>
+    <li>The proposed fixes are not tested. The detection rules are tested only on six simulated captures.</li>
   </ul></div>
 </div>
-<p><b>Lessons.</b> (1) Read the statement as a specification of the flag. (2) Draw the whole attack backwards from the goal before following hints. (3) Check that a command&rsquo;s <i>output is correct</i>, not only that it runs. (4) When manual reading stalls, switch to a systematic search with an elimination table.</p>
+<p><b>Lessons.</b> (1) Read the statement as a specification of the flag. (2) Draw the whole attack backwards from the goal before following hints. (3) Check that a command&rsquo;s <i>output is correct</i>, not only that it runs. (4) When manual reading stalls, switch to a systematic search with an elimination table. (5) A rule that works on the capture it was written from proves little; the unseen captures showed what it really detects.</p>
+<p><b>Next steps for my learning.</b> AI wrote the rule code and helped with the key-log script, so I want to write both again by myself. I also want to build a local QUIC server and test whether dropping packets from a new address stops the hijack.</p>
 
 <!-- =================================================================== 8 CONCLUSION -->
 <h1 class="num">Conclusion</h1>
-<p>TLS 1.3 and QUIC worked exactly as designed; nothing was broken mathematically. Three operational mistakes &mdash; an unauthenticated telemetry trigger, a key log &ldquo;encrypted&rdquo; with a key whose seed travels alongside, and secrets packaged with source code &mdash; were enough for an attacker to take over a live connection and read its data. How the attacker obtained the leaked key log is not in the capture; sniffing is the most likely explanation. The solver now reproduces the whole result with one command. The final version will add the detection script and its blind-test results.</p>
+<p>The cryptography of TLS 1.3 and QUIC was not broken. Three operational mistakes &mdash; an unauthenticated telemetry trigger, a key log &ldquo;encrypted&rdquo; with a key whose seed travels alongside, and secrets packaged with source code &mdash; opened the way for an attacker to take over a live connection and read internal data through it. The attacker still had to obtain the leaked key log, and the server had to accept the new address. How the attacker obtained the key log is not in the capture; sniffing is the most likely explanation.</p>
+<p>This answers the opening question. A leaked long-term key opens every recorded session when TLS&nbsp;1.2 uses RSA key exchange, and forward secrecy stops that. A leaked session key opens its session in both versions, and forward secrecy does not help; the only protection is not to export or expose the key.</p>
+<p> The solver now reproduces the whole result with one command. The attack also leaves signs that need no key to see: three simple rules together flagged every simulated attack, in a small test. But a changed address alone does not prove a hijack, and an attacker with the keys can avoid that sign.</p>
 
 <h1 class="unnum" style="font-size:12.5pt">Declaration of generative AI and AI-assisted technologies</h1>
-<p class="small">The lecturer allowed AI tools. I used Claude (Anthropic) as a tutor: graded hints (never the flag) while I solved the challenge, explanations, command checks, logbook organisation, and drafting this interim report from my logbook and evidence; the text will be revised in my own words for the final version. Claude also wrote the one-command solver, which combines the two earlier scripts, and generated the simulated captures, the answer key, the scoring script and the program frame of the detection script. The three detection rules are left for me to write. A second AI assistant helped implement the HKDF/AES-GCM script. All results were re-run and checked against stored evidence; every AI interaction is labelled in <code>logbook.md</code>.</p>
+<p class="small">The lecturer allowed AI tools. &ldquo;The AI assistant&rdquo; in this report is Claude (Anthropic). I used it as a tutor: graded hints (never the flag) while I solved the challenge, explanations, command checks, logbook organisation, and reading the official writeup to tell me how the flag is assembled. On 6 December, while fetching the challenge statement, it saw the flag by accident; it did not reveal it to me (recorded in the logbook). It also helped search for candidate challenges. It drafted the text and drew the figures of this report from my logbook and evidence. On 30 December it also checked the final version against the capture, the logbook and the RFCs, and corrected it. It also wrote the one-command solver, which combines the two earlier scripts, and generated the simulated captures, the answer key, the scoring script, the program frame of the detection script and the outer loop of rule 1. It ran the partly blind test and drafted the explanation of the results. The detection rules use signs from my investigation; I found the reused connection ID myself, after a hint to compare the IDs. Claude suggested building a detection script from such signs. Another AI assistant, which had no access to the answer key, wrote the code of the rules after hints from Claude. I reviewed the code and understand how it works. Another AI assistant also helped implement the HKDF/AES-GCM script and explained how Fernet is used. Claude re-ran the scripts and compared the results with the stored evidence; I re-ran the five steps in Appendix B. Hints and AI use are labelled in <code>logbook.md</code>.</p>
 
 <h1 class="unnum" style="font-size:12.5pt">Data availability</h1>
-<p class="small">The scripts, evidence, logbook and the source of this report are available at <code>https://github.com/phuck40clnq/network_security</code>.</p>
+<p class="small">The scripts, evidence, logbook and report source are in the submitted ZIP file. The public repository <code>https://github.com/phuck40clnq/network_security</code> holds the 24 December version.</p>
 
 <h1 class="unnum" style="font-size:12.5pt">References</h1>
 <ol class="refs">
-<li>[1] kafka, &ldquo;Quick Mistake (niteCTF 2025, forensics) &mdash; challenge handout,&rdquo; 2025. <span class="u">github.com/Cryptonite-MIT/niteCTF-2025/tree/main/forensics/quick_mistake</span></li>
+<li>[1] kafka, &ldquo;Quick Mistake (niteCTF 2025, forensics) &mdash; challenge handout,&rdquo; 2025. <span class="u">github.com/Cryptonite-MIT/niteCTF-2025/tree/main/forensics/quick_mistake</span>. Accessed Dec. 30, 2026.</li>
 <li>[2] CTFtime, &ldquo;niteCTF 2025,&rdquo; event #2851, rating weight 39.87. <span class="u">ctftime.org/event/2851</span>. Accessed Dec. 10, 2026.</li>
-<li>[3] kafka, &ldquo;Quick Mistake &mdash; official writeup (README.md, solve_decrypt.py),&rdquo; 2025; CTFtime task #31704. Read Dec. 10, 2026, after the independent analysis.</li>
+<li>[3] kafka, &ldquo;Quick Mistake &mdash; official writeup (README.md, solve_decrypt.py),&rdquo; 2025; CTFtime task #31704. <span class="u">ctftime.org/task/31704</span>. Consulted Dec. 10, 2026, after the search in Section 3.7.</li>
 <li>[4] J. Iyengar and M. Thomson, &ldquo;QUIC: A UDP-Based Multiplexed and Secure Transport,&rdquo; RFC 9000, May 2021.</li>
 <li>[5] M. Thomson and S. Turner, &ldquo;Using TLS to Secure QUIC,&rdquo; RFC 9001, May 2021.</li>
-<li>[6] E. Rescorla, &ldquo;The Transport Layer Security (TLS) Protocol Version 1.3,&rdquo; RFC 8446, Aug. 2018.</li>
+<li>[6] E. Rescorla, &ldquo;The Transport Layer Security (TLS) Protocol Version 1.3,&rdquo; RFC 8446, Aug. 2018 (now replaced by RFC 9846).</li>
 <li>[7] H. Krawczyk and P. Eronen, &ldquo;HMAC-based Extract-and-Expand Key Derivation Function (HKDF),&rdquo; RFC 5869, May 2010.</li>
-<li>[8] Fernet project, &ldquo;Fernet specification.&rdquo; <span class="u">github.com/fernet/spec/blob/master/Spec.md</span></li>
-<li>[9] Wireshark Foundation, &ldquo;TLS &mdash; Wireshark Wiki.&rdquo; <span class="u">wiki.wireshark.org/TLS</span></li>
-<li>[10] Maki (Aperi&rsquo;Kube), &ldquo;TJCTF 2018 &mdash; ssleepy,&rdquo; writeup, 2018; CTFtime writeup #10689.</li>
+<li>[8] Fernet project, &ldquo;Fernet specification.&rdquo; <span class="u">github.com/fernet/spec/blob/master/Spec.md</span>. Accessed Dec. 30, 2026.</li>
+<li>[9] Wireshark Foundation, &ldquo;TLS &mdash; Wireshark Wiki.&rdquo; <span class="u">wiki.wireshark.org/TLS</span>. Accessed Dec. 30, 2026.</li>
+<li>[10] Maki (Aperi&rsquo;Kube), &ldquo;TJCTF 2018 &mdash; ssleepy,&rdquo; writeup, 2018. <span class="u">ctftime.org/writeup/10689</span>. Accessed Dec. 30, 2026.</li>
 <li>[11] VNU-UET, &ldquo;UET.CN3124 Network Security: CTF Jeopardy Practical Project &mdash; Project Description,&rdquo; Canvas, 2026.</li>
+<li>[12] Scapy project, &ldquo;scapy/layers/inet.py&rdquo; (default values of the IP and TCP fields). <span class="u">github.com/secdev/scapy</span>. Accessed Dec. 30, 2026.</li>
 </ol>
 
 <!-- =================================================================== APPENDIX -->
 <section class="appendix">
-<h1 class="num" style="font-size:12.5pt">Appendix: files and baseline</h1>
+<h1 class="num" style="font-size:12.5pt">Appendix A: files and baseline</h1>
 <table class="small">
-<thead><tr><th style="width:42%">File (in the repository)</th><th>Content</th></tr></thead>
+<thead><tr><th style="width:42%">File (in the submitted ZIP)</th><th>Content</th></tr></thead>
 <tbody>
-<tr><td><code>scripts/03_decrypt_telemetry_keylog.py</code></td><td>HKDF + AES-GCM over the telemetry chunks; tries six combinations; writes the key log</td></tr>
+<tr><td><code>README.md</code></td><td>Setup and the commands to re-run everything</td></tr>
+<tr><td><code>anchor/03_quick_mistake/Chal.pcap</code></td><td>The challenge capture</td></tr>
+<tr><td><code>scripts/03_decrypt_telemetry_keylog.py</code></td><td>HKDF + AES-GCM over the telemetry chunks; tries up to six combinations; writes the key log</td></tr>
 <tr><td><code>scripts/03_decrypt_flag_token.py</code></td><td>Decrypts the <code>/flag</code> Fernet token with <code>AES_FLAG_KEY</code></td></tr>
 <tr><td><code>scripts/03_solve.py</code></td><td>One command from <code>Chal.pcap</code> to the flag</td></tr>
-<tr><td><code>detection/</code></td><td>Six simulated captures, frame of the detection script, scoring script, hash of the answer key</td></tr>
-<tr><td><code>evidence/</code></td><td>Recovered key log, stolen archive, token, flag, hashes</td></tr>
-<tr><td><code>logbook.md</code></td><td>Hour-by-hour log; every hint and AI use labelled</td></tr>
+<tr><td><code>detection/</code></td><td>Detection script, six simulated captures, first results, scoring script, answer key and its hash</td></tr>
+<tr><td><code>evidence/</code></td><td>Recovered key log, stolen archive, token, flag, hashes, output of the test run, screenshots</td></tr>
+<tr><td><code>logbook.md</code></td><td>Working log in Vietnamese; hints and AI use labelled</td></tr>
 </tbody>
 </table>
-<p class="small" style="margin-top:6pt"><b>Baseline &mdash; TJCTF 2018 &ldquo;ssleepy&rdquo;.</b> An FTP session in clear text carries the server&rsquo;s RSA private key; the HTTPS session uses <code>TLS_RSA_WITH_AES_256_CBC_SHA</code>, so loading that key into tshark decrypts it and exports <code>flag.jpg</code>. Solved with one level-1 hint and re-checked independently.</p>
+<p class="small" style="margin:9pt 0 4pt"><b>Where to find the evidence for each step.</b></p>
+<table class="small">
+<thead><tr><th style="width:27%">Step</th><th style="width:50%">Stored file</th><th>In this report</th></tr></thead>
+<tbody>
+<tr><td>3.2 Connection ID reuse</td><td><code>evidence/anh/01_cid_hai_ip.png</code></td><td>Figure 7</td></tr>
+<tr><td>3.3 JSON leak</td><td><code>evidence/03_frame179_telemetry_json.txt</code></td><td>Figure 2</td></tr>
+<tr><td>3.4 Key log</td><td><code>evidence/03_sslkeylog_recovered.txt</code></td><td>Figure 3, Table 3</td></tr>
+<tr><td>3.5 Hijacked connection</td><td><code>evidence/anh/02_http3_giai_ma.png</code></td><td>Figure 8</td></tr>
+<tr><td>3.6 Archive and token</td><td><code>evidence/03_app.tar.gz</code>, <code>evidence/03_app/</code>, <code>evidence/03_flag_token.txt</code></td><td>Figure 4</td></tr>
+<tr><td>3.7 and 6.1 Flag, solver</td><td><code>evidence/03_flag.txt</code>, <code>evidence/anh/03_flag.png</code></td><td>Figures 5 and 9</td></tr>
+<tr><td>6.2 Rules on <code>Chal.pcap</code></td><td><code>evidence/anh/04_ba_luat.png</code></td><td>Figure 10</td></tr>
+<tr><td>6.3 Test results</td><td><code>evidence/04_detection_blind_run.txt</code>, <code>detection/results.json</code></td><td>Table 9, Figure 11</td></tr>
+</tbody>
+</table>
+<p class="small" style="margin-top:6pt"><b>Baseline &mdash; TJCTF 2018 &ldquo;ssleepy&rdquo;.</b> An FTP session in clear text carries the server&rsquo;s RSA private key; the HTTPS session uses <code>TLS_RSA_WITH_AES_256_CBC_SHA</code>, so loading that key into tshark decrypts it and exports <code>flag.jpg</code>. Solved with one level-1 hint; the AI assistant repeated it with tshark and got the same files.</p>
+</section>
+
+<section class="shots newpage">
+<h1 class="unnum" style="font-size:12.5pt; margin-top:0">Appendix B: screenshots of the re-run</h1>
+<p class="small">I ran these commands myself on 30 December 2026. The scripts print Vietnamese; the captions explain the output. For printing, the colours are inverted and the prompt line at the bottom is cut; the original images are in <code>evidence/anh/</code>.</p>
+<figure class="f"><img src="assets/shots/01_cid_hai_ip.png" alt="01_cid_hai_ip" style="width:99.5%; border:0.6px solid #000; padding:3pt"><figcaption>Step 3.2. Connection ID <code>2457&hellip;</code> is used by client <code>.10</code> (frame 123) and by the attacker (frame 133). Columns: frame, source IP, SCID, DCID.</figcaption></figure>
+<figure class="f"><img src="assets/shots/02_http3_giai_ma.png" alt="02_http3_giai_ma" style="width:99.5%; border:0.6px solid #000; padding:3pt"><figcaption>Step 3.5. With the recovered key log, the attacker&rsquo;s requests for <code>/source</code> and <code>/flag</code> become readable.</figcaption></figure>
+<figure class="f"><img src="assets/shots/03_flag.png" alt="03_flag" style="width:99.5%; border:0.6px solid #000; padding:3pt"><figcaption>Section 6.1. The one-command solver reaches the flag; the last line (&ldquo;KH&#7898;P&rdquo;) means it matches the stored flag.</figcaption></figure>
+<figure class="f"><img src="assets/shots/04_ba_luat.png" alt="04_ba_luat" style="width:99.5%; border:0.6px solid #000; padding:3pt"><figcaption>Section 6.2. The three rules on <code>Chal.pcap</code>: 6, 5 and 1 alerts (&ldquo;c&#7843;nh b&aacute;o&rdquo;), with frame numbers and reasons; the script prints the first five alerts of each rule.</figcaption></figure>
+<figure class="f"><img src="assets/shots/05_cham_diem.png" alt="05_cham_diem" style="width:99.5%; border:0.6px solid #000; padding:3pt"><figcaption>Section 6.3. Scoring of the partly blind test. &ldquo;b&#7855;t &#273;&uacute;ng&rdquo; = correct alert, &ldquo;im &#273;&uacute;ng&rdquo; = correctly silent, &ldquo;B&#7886; S&Oacute;T&rdquo; = missed, &ldquo;B&Aacute;O NH&#7846;M&rdquo; = false alarm. The lines below the totals describe each file.</figcaption></figure>
 </section>
 
 </body>

@@ -70,21 +70,113 @@ def read_packets(pcap):
 # ---------------------------------------------------------------------------
 
 def luat1(packets):
-    """JSON rõ trên cổng QUIC."""
-    # TODO: tự viết
-    return None
+    """Tìm những gói mang JSON đọc được trên cổng QUIC.
+
+    Vì sao đáng ngờ:
+        Sau bắt tay, QUIC mã hóa nội dung. Nội dung đọc được ngay trên cổng này
+        nghĩa là có dữ liệu bị gửi ra mà không được QUIC bảo vệ.
+
+    Làm với cái gì (đầu vào):
+        packets: danh sách mọi gói trong pcap. Mỗi gói p là một dict, luật này cần:
+            p["frame"]        số thứ tự gói, ví dụ 179
+            p["udp_sport"]    cổng gửi, ví dụ 4433 (None nếu không phải UDP)
+            p["udp_dport"]    cổng nhận, ví dụ 50003
+            p["udp_payload"]  nội dung gói dạng bytes, ví dụ b'{"type": "handshake_init", ...'
+        QUIC_PORT: số 4433, khai báo ở đầu file.
+
+    Trả về cái gì (đầu ra):
+        Danh sách cảnh báo, ví dụ [{"frame": 179, "ly_do": "một câu giải thích"}].
+        Không thấy gì thì trả về [].
+    """
+    canh_bao = []            # cuốn sổ, lúc đầu trống
+    for p in packets:        # xem lần lượt từng gói
+        if p["udp_sport"] != QUIC_PORT and p["udp_dport"] != QUIC_PORT:
+            continue
+        if not p["udp_payload"]:
+            continue
+        try:
+            data = json.loads(p["udp_payload"].decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if isinstance(data, (dict, list)):
+            canh_bao.append({
+                "frame": p["frame"],
+                "ly_do": f"Gói trên cổng {QUIC_PORT} mang nội dung JSON không mã hóa.",
+            })
+    return canh_bao          # nộp sổ
 
 
 def luat2(packets):
-    """Một connection ID xuất hiện từ hai IP."""
-    # TODO: tự viết
-    return None
+    """Tìm connection ID (CID) được dùng từ hai địa chỉ IP khác nhau.
+
+    Vì sao đáng ngờ:
+        CID là "tên" của một kết nối QUIC. Cùng một tên mà người gửi đổi IP thì có thể
+        kết nối đã bị người khác dùng tiếp.
+
+    Làm với cái gì (đầu vào):
+        packets: danh sách mọi gói. Luật này cần:
+            p["frame"]  số thứ tự gói
+            p["src"]    IP gửi, ví dụ "198.51.100.10"
+            p["dst"]    IP nhận
+            p["dcid"]   danh sách CID của bên nhận, ví dụ ["d9cb957fd807846c"], có thể rỗng
+            p["scid"]   danh sách CID của bên gửi, có thể rỗng
+        SERVER: IP của server, khai báo ở đầu file.
+
+    Trả về cái gì (đầu ra):
+        Danh sách cảnh báo, cùng dạng với luat1.
+    """
+    canh_bao = []
+    cid_owner = {}  # cid -> IP client đầu tiên đã dùng nó
+    for p in packets:
+        if not p["src"] or p["src"] == SERVER:
+            continue
+        for cid in p["dcid"] + p["scid"]:
+            if cid not in cid_owner:
+                cid_owner[cid] = p["src"]
+            elif cid_owner[cid] != p["src"]:
+                canh_bao.append({
+                    "frame": p["frame"],
+                    "ly_do": f"CID {cid} của {cid_owner[cid]} bị IP khác ({p['src']}) dùng lại.",
+                })
+                break
+    return canh_bao
 
 
 def luat3(packets):
-    """/telemetry được gọi từ bên ngoài."""
-    # TODO: tự viết
-    return None
+    """Tìm request HTTP gọi /telemetry từ máy ngoài mạng nội bộ.
+
+    Vì sao đáng ngờ:
+        /telemetry là chức năng quản trị. Người ngoài gọi được nó thì họ kích hoạt được
+        việc server gửi dữ liệu nhạy cảm đi.
+
+    Làm với cái gì (đầu vào):
+        packets: danh sách mọi gói. Luật này cần:
+            p["frame"]        số thứ tự gói, ví dụ 161
+            p["src"]          IP gửi, ví dụ "192.0.2.66"
+            p["http_method"]  ví dụ "GET" (chuỗi rỗng nếu gói không phải request HTTP)
+            p["http_uri"]     đường dẫn được gọi, ví dụ "/telemetry"
+        INTERNAL_NET: dải IP nội bộ, khai báo ở đầu file.
+
+    Trả về cái gì (đầu ra):
+        Danh sách cảnh báo, cùng dạng với luat1.
+    """
+    import ipaddress
+
+    canh_bao = []
+    net = ipaddress.ip_network(INTERNAL_NET)
+    for p in packets:
+        if not p["http_method"]:
+            continue
+        if p["http_uri"].split("?")[0] != "/telemetry":
+            continue
+        if not p["src"]:
+            continue
+        if ipaddress.ip_address(p["src"]) not in net:
+            canh_bao.append({
+                "frame": p["frame"],
+                "ly_do": f"IP ngoài mạng nội bộ ({p['src']}) gọi {p['http_uri']}.",
+            })
+    return canh_bao
 
 
 RULES = {"luat1": luat1, "luat2": luat2, "luat3": luat3}
