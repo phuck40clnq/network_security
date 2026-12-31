@@ -735,7 +735,7 @@ SECRET_KEY=dev_secret_123
 <tr><td>3.1 Triage</td><td class="c dot">&#9679;</td><td></td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td></tr>
 <tr><td>3.2 Connection ID reuse</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td><td></td><td></td></tr>
 <tr><td>3.3 Telemetry and the JSON leak</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td></tr>
-<tr><td>3.4 Key log recovery</td><td></td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td class="c dot">&#9679;</td><td></td></tr>
+<tr><td>3.4 Key log recovery</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td class="c dot">&#9679;</td><td></td></tr>
 <tr><td>3.5 Reading the hijacked connection</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td></td><td></td></tr>
 <tr><td>3.6 Archive, <code>.env</code>, Fernet token</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td></tr>
 <tr><td>3.7 Search and flag assembly</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td class="c dot">&#9679;</td><td></td><td class="c dot">&#9679;</td></tr>
@@ -743,6 +743,7 @@ SECRET_KEY=dev_secret_123
 </tbody>
 </table>
 </figure>
+<p><b>My own work.</b> With the hints and help marked in Table 11, I ran the analysis commands and read the packets myself. I found that the attacker reused the client&rsquo;s connection ID, checked that the attacker&rsquo;s later packets use the same pair of IDs, and suggested that the server took the attacker for the client on a new network. I found the JSON in packet 179, and identified HKDF and AES-GCM by reading RFC 8446 after a hint. I loaded the key log, extracted the archive and the token, and decrypted the token. When the first half of the flag was missing, I chose to continue the search before using the writeup; both values in that half, the attacker&rsquo;s address and the connection ID, came from my own investigation. I also solved the baseline, chose the challenge and the scope of the project, and re-ran the main steps for Appendix B. Appendix C lists this work with logbook times.</p>
 <div class="two">
   <div><h4>Strengths</h4>
   <ul class="small">
@@ -768,7 +769,7 @@ SECRET_KEY=dev_secret_123
 <p> The solver now reproduces the whole result with one command. The attack also leaves signs that need no key to see: three simple rules together flagged every simulated attack, in a small test. But a changed address alone does not prove a hijack, and an attacker with the keys can avoid that sign.</p>
 
 <h1 class="unnum" style="font-size:12.5pt">Declaration of generative AI and AI-assisted technologies</h1>
-<p class="small">The lecturer allowed AI tools. &ldquo;The AI assistant&rdquo; in this report is Claude (Anthropic). I used it as a tutor: graded hints (never the flag) while I solved the challenge, explanations, command checks, logbook organisation, and reading the official writeup to tell me how the flag is assembled. On 6 December, while fetching the challenge statement, it saw the flag by accident; it did not reveal it to me (recorded in the logbook). It also helped search for candidate challenges. It drafted the text and drew the figures of this report from my logbook and evidence. On 30 December it also checked the final version against the capture, the logbook and the RFCs, and corrected it. It also wrote the one-command solver, which combines the two earlier scripts, and generated the simulated captures, the answer key, the scoring script, the program frame of the detection script and the outer loop of rule 1. It ran the partly blind test and drafted the explanation of the results. The detection rules use signs from my investigation; I found the reused connection ID myself, after a hint to compare the IDs. Claude suggested building a detection script from such signs. Another AI assistant, which had no access to the answer key, wrote the code of the rules after hints from Claude. I reviewed the code and understand how it works. Another AI assistant also helped implement the HKDF/AES-GCM script and explained how Fernet is used. Claude re-ran the scripts and compared the results with the stored evidence; I re-ran the five steps in Appendix B. Hints and AI use are labelled in <code>logbook.md</code>.</p>
+<p class="small">The lecturer allowed AI tools. &ldquo;The AI assistant&rdquo; in this report is Claude (Anthropic). I used it as a tutor: graded hints (never the flag) while I solved the challenge, explanations, command checks, logbook organisation, and reading the official writeup to tell me how the flag is assembled. On 6 December, while fetching the challenge statement, it saw the flag by accident; it did not reveal it to me (recorded in the logbook). It also helped search for candidate challenges. It drafted the text and drew the figures of this report from my logbook and evidence. On 30 December it also checked the final version against the capture, the logbook and the RFCs, and corrected it. It also wrote the one-command solver, which combines the two earlier scripts, and generated the simulated captures, the answer key, the scoring script, the program frame of the detection script and the outer loop of rule 1. It ran the partly blind test and drafted the explanation of the results. The detection rules use signs from my investigation; I found the reused connection ID myself, after a hint to compare the IDs. Claude suggested building a detection script from such signs. Another AI assistant, which had no access to the answer key, wrote the rest of the rule code after hints from Claude. I reviewed the code and understand how it works. Another AI assistant also helped implement the HKDF/AES-GCM script and explained how Fernet is used. Claude re-ran the scripts and compared the results with the stored evidence; I re-ran the five steps in Appendix B. Hints and AI use are labelled in <code>logbook.md</code>.</p>
 
 <h1 class="unnum" style="font-size:12.5pt">Data availability</h1>
 <p class="small">The scripts, evidence, logbook and report source are in the submitted ZIP file. The public repository <code>https://github.com/phuck40clnq/network_security</code> holds the 24 December version.</p>
@@ -830,6 +831,31 @@ SECRET_KEY=dev_secret_123
 <figure class="f"><img src="assets/shots/03_flag.png" alt="03_flag" style="width:99.5%; border:0.6px solid #000; padding:3pt"><figcaption>Section 6.1. The one-command solver reaches the flag; the last line (&ldquo;KH&#7898;P&rdquo;) means it matches the stored flag.</figcaption></figure>
 <figure class="f"><img src="assets/shots/04_ba_luat.png" alt="04_ba_luat" style="width:99.5%; border:0.6px solid #000; padding:3pt"><figcaption>Section 6.2. The three rules on <code>Chal.pcap</code>: 6, 5 and 1 alerts (&ldquo;c&#7843;nh b&aacute;o&rdquo;), with frame numbers and reasons; the script prints the first five alerts of each rule.</figcaption></figure>
 <figure class="f"><img src="assets/shots/05_cham_diem.png" alt="05_cham_diem" style="width:99.5%; border:0.6px solid #000; padding:3pt"><figcaption>Section 6.3. Scoring of the partly blind test. &ldquo;b&#7855;t &#273;&uacute;ng&rdquo; = correct alert, &ldquo;im &#273;&uacute;ng&rdquo; = correctly silent, &ldquo;B&#7886; S&Oacute;T&rdquo; = missed, &ldquo;B&Aacute;O NH&#7846;M&rdquo; = false alarm. The lines below the totals describe each file.</figcaption></figure>
+</section>
+
+<section style="break-inside:avoid">
+<h1 class="unnum" style="font-size:12.5pt">Appendix C: my own work, with logbook times</h1>
+<p class="small">Each row can be checked in <code>logbook.md</code> at the time given.</p>
+<table class="small">
+<thead><tr><th style="width:20%">Logbook (2026)</th><th style="width:50%">What I did</th><th>Help I had</th></tr></thead>
+<tbody>
+<tr><td>7 Dec, 20:10</td><td>Solved the baseline &ldquo;ssleepy&rdquo; in Wireshark and exported <code>flag.jpg</code></td><td>one level-1 hint</td></tr>
+<tr><td>8 Dec, 16:34</td><td>Chose the scope: one harder challenge plus customization</td><td>Claude compared the options</td></tr>
+<tr><td>8 Dec, 19:28</td><td>Moved from the Wireshark window to tshark, so that every step can be repeated</td><td>Claude gave the matching commands</td></tr>
+<tr><td>8 Dec, 19:31</td><td>Tested the idea that the traffic to <code>1.1.1.1</code> carried the leaked key; the packets did not support it</td><td>explanation</td></tr>
+<tr><td>8 Dec, 19:42&ndash;19:47</td><td>Found that the attacker reused the client&rsquo;s connection ID, then checked the later packets</td><td>hint to compare the IDs</td></tr>
+<tr><td>8 Dec, 19:52</td><td>Suggested that the server took the attacker for the client on a new network</td><td>explanation of connection IDs</td></tr>
+<tr><td>8 Dec, 20:45</td><td>Noticed that the handshake packet 169 is sent again as packet 170</td><td>explanation; other pairs were already noted at 19:37</td></tr>
+<tr><td>8 Dec, after 20:45</td><td>Found the readable JSON in packet 179</td><td>hint to look for a packet that differs</td></tr>
+<tr><td>9 Dec, 16:22</td><td>Read RFC 8446 and identified HKDF and AES-GCM</td><td>level-2 hint naming the sections</td></tr>
+<tr><td>9 Dec, 19:28</td><td>Recovered the key log</td><td>level-2 hint; another AI helped with the script</td></tr>
+<tr><td>9 Dec, 19:34&ndash;19:47</td><td>Loaded the key log, read the attacker&rsquo;s requests, extracted the archive and the token</td><td>hints and commands</td></tr>
+<tr><td>10 Dec, 09:09</td><td>Decrypted the token with the key from <code>.env</code></td><td>another AI explained Fernet</td></tr>
+<tr><td>10 Dec, 10:11&ndash;10:59</td><td>Searched the raw and decrypted data for the missing half; chose to continue at 10:38</td><td>hints and commands</td></tr>
+<tr><td>10 Dec, 11:18&ndash;11:23</td><td>Assembled the flag from the address and the connection ID found on 8 December</td><td>format of the flag from the writeup, read by Claude</td></tr>
+<tr><td>30 Dec, about 03:00</td><td>Re-ran five main steps and took the screenshots of Appendix B</td><td>Claude wrote the script</td></tr>
+</tbody>
+</table>
 </section>
 
 </body>
